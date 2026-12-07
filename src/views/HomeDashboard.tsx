@@ -6,8 +6,10 @@ import {
   FileVideo,
   Layers,
   Lock,
+  Minimize2,
   ShieldCheck,
   Sparkles,
+  Wand2,
 } from 'lucide-react';
 import { validateImageFile } from '@/engine/imagePipeline';
 import { validateVideoFile } from '@/engine/videoPipeline';
@@ -253,6 +255,78 @@ export function HomeDashboard({
             ))}
           </div>
         )}
+      </section>
+
+      {/* Media Enhancement Studio Quick Access */}
+      <section aria-label="Media Enhancement Suite" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#9999AA]">
+            Media Enhancement Suite
+          </h2>
+          <span className="text-xs text-[#9999AA]">
+            AI Super-Resolution &amp; Adaptive Compression · 100% Client-Side
+          </span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            {
+              id: 'image-upscaler' as AppRouteId,
+              title: 'Image Upscaler',
+              desc: '1× / 2× SPAN & 4× Real-ESRGAN tiled WebGPU enhancement.',
+              icon: Sparkles,
+              accent: 'text-[#8B5CF6]',
+            },
+            {
+              id: 'video-upscaler' as AppRouteId,
+              title: 'Video Upscaler',
+              desc: 'Temporal anti-flicker frame enhancement with audio intact.',
+              icon: FileVideo,
+              accent: 'text-[#6D7CFF]',
+            },
+            {
+              id: 'image-compressor' as AppRouteId,
+              title: 'Image Compressor',
+              desc: 'WebP, AVIF, JPEG & PNG adaptive KB/MB target compression.',
+              icon: Minimize2,
+              accent: 'text-emerald-400',
+            },
+            {
+              id: 'video-compressor' as AppRouteId,
+              title: 'Video Compressor',
+              desc: 'H.264, H.265, AV1 & VP9 constant-quality or target size.',
+              icon: FileVideo,
+              accent: 'text-[#C3CAFF]',
+            },
+            {
+              id: 'upscale-compress' as AppRouteId,
+              title: 'Upscale + Compress',
+              desc: 'Chain neural upscaling directly into format comparison.',
+              icon: Wand2,
+              accent: 'text-[#D8C7FF]',
+            },
+          ].map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => onNavigate(tool.id)}
+                className="group rounded-2xl border border-[#292938] bg-[#12121A]/85 p-3.5 text-left transition-all hover:border-[#8B5CF6]/55 hover:bg-[#191924] cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <Icon className={`h-4 w-4 ${tool.accent}`} />
+                  <ArrowRight className="h-3.5 w-3.5 text-[#9999AA] transition-transform group-hover:translate-x-0.5" />
+                </div>
+                <span className="mt-2 block text-sm font-semibold text-[#F8F8FC]">
+                  {tool.title}
+                </span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-[#9999AA]">
+                  {tool.desc}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Public Documentation & Cleanup Guides (crawlable internal links & HTML overview) */}

@@ -694,8 +694,8 @@ export function ImageCleanerView({
       )}
 
       {activeItem && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_390px]">
-          <div className="space-y-6">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_390px] min-w-0">
+          <div className="space-y-6 min-w-0">
             <BeforeAfterViewer
               beforeUrl={activeItem.decoded.originalUrl}
               afterUrl={displayedAfterUrl}

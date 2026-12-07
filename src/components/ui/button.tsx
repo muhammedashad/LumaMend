@@ -18,10 +18,10 @@ const buttonVariants = cva(
           'bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/25',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
+        default: 'min-h-[44px] lg:min-h-0 lg:h-10 px-4 py-2',
+        sm: 'min-h-[44px] lg:min-h-0 lg:h-8 rounded-md px-3 py-2 lg:py-0 text-xs',
         lg: 'h-11 rounded-xl px-6 text-sm font-semibold',
-        icon: 'h-9 w-9',
+        icon: 'min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:h-9 lg:w-9',
       },
     },
     defaultVariants: {

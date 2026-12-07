@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { canEncodeVideo } from 'mediabunny';
+import { THIRD_PARTY_LICENSES } from '@/engine/modelLicenses';
 import { PROFILE_LIST } from '@/engine/profiles';
 import type { ImageExportFormat } from '@/engine/imagePipeline';
 import type {
@@ -178,7 +179,7 @@ export function SettingsView({
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 min-w-0">
         {/* Processing Preferences */}
         <Card>
           <CardHeader>
@@ -297,7 +298,7 @@ export function SettingsView({
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <div className="flex justify-between text-xs">
                   <span className="text-[#9999AA]">Default Edge Removal</span>
@@ -330,7 +331,7 @@ export function SettingsView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <div className="flex justify-between text-xs">
                   <span className="text-[#9999AA]">Default Mask Expansion</span>
@@ -606,6 +607,43 @@ export function SettingsView({
           </CardContent>
         </Card>
       </div>
+
+      {/* Model, Runtime & Codec License Provenance */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            AI Models, Runtimes &amp; Codec Licenses
+          </CardTitle>
+          <CardDescription>
+            Every model weight, runtime, and encoder integrated into LumaMend runs locally with verified permissive open-source licensing.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#292938] text-[#9999AA]">
+                <th className="py-2 pr-3 font-medium">Component</th>
+                <th className="py-2 pr-3 font-medium">Author / Source</th>
+                <th className="py-2 pr-3 font-medium">License</th>
+                <th className="py-2 font-medium">Notes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#292938]/60">
+              {THIRD_PARTY_LICENSES.map((entry) => (
+                <tr key={entry.id}>
+                  <td className="py-2 pr-3 font-medium text-[#F8F8FC]">{entry.name}</td>
+                  <td className="py-2 pr-3 text-[#9999AA]">{entry.authorOrOrg}</td>
+                  <td className="py-2 pr-3">
+                    <Badge variant="success">{entry.license}</Badge>
+                  </td>
+                  <td className="py-2 text-[#9999AA]">{entry.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
     </div>
   );
 }

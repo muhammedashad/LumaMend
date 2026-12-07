@@ -443,7 +443,7 @@ export function PublicContentView({ routeId, onNavigate }: PublicContentViewProp
                     href={ch.href}
                     target={ch.href.startsWith('mailto:') ? undefined : '_blank'}
                     rel={ch.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
-                    className="flex items-center justify-between gap-2 text-sm font-medium text-[#D8C7FF] hover:text-[#F8F8FC]"
+                    className="flex min-h-[44px] sm:min-h-0 items-center justify-between gap-2 text-sm font-medium text-[#D8C7FF] hover:text-[#F8F8FC] min-w-0"
                   >
                     <span className="truncate">{ch.value}</span>
                     {ch.label === 'Email' ? (
@@ -470,12 +470,12 @@ export function PublicContentView({ routeId, onNavigate }: PublicContentViewProp
               Launch the browser studio with original dimension preservation and pre-download validation.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button onClick={() => onNavigate('image')}>
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <Button size="lg" className="w-full sm:w-auto min-h-[44px]" onClick={() => onNavigate('image')}>
               <FileImage className="h-4 w-4" />
               Open Image Cleaner
             </Button>
-            <Button variant="secondary" onClick={() => onNavigate('video')}>
+            <Button size="lg" className="w-full sm:w-auto min-h-[44px]" variant="secondary" onClick={() => onNavigate('video')}>
               <FileVideo className="h-4 w-4 text-[#6D7CFF]" />
               Open Video Cleaner
               <ArrowRight className="h-4 w-4" />

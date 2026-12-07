@@ -149,7 +149,7 @@ export function BeforeAfterViewer({
             size="sm"
             variant={mode === 'slider' ? 'secondary' : 'ghost'}
             onClick={() => setMode('slider')}
-            className="h-8 text-xs"
+            className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-[#8B5CF6]" />
             Split Slider
@@ -159,7 +159,7 @@ export function BeforeAfterViewer({
             size="sm"
             variant={mode === 'side-by-side' ? 'secondary' : 'ghost'}
             onClick={() => setMode('side-by-side')}
-            className="h-8 text-xs"
+            className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs"
           >
             <Columns2 className="h-3.5 w-3.5 text-[#6D7CFF]" />
             Side-by-Side
@@ -174,7 +174,7 @@ export function BeforeAfterViewer({
                 size="sm"
                 variant={showRoiBox ? 'secondary' : 'ghost'}
                 onClick={() => setShowRoiBox((v) => !v)}
-                className="h-8 text-xs"
+                className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs"
               >
                 <Eye className="h-3.5 w-3.5" />
                 ROI Box
@@ -184,7 +184,7 @@ export function BeforeAfterViewer({
                 size="sm"
                 variant="outline"
                 onClick={focusOnWatermarkCorner}
-                className="h-8 text-xs"
+                className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs"
               >
                 <Crosshair className="h-3.5 w-3.5 text-[#8B5CF6]" />
                 Inspect Corner (200%)
@@ -199,7 +199,7 @@ export function BeforeAfterViewer({
                 type="button"
                 onClick={() => setZoom(level)}
                 className={cn(
-                  'rounded-md px-2 py-1 text-[11px] font-mono transition-colors cursor-pointer',
+                  'min-h-[44px] sm:min-h-0 rounded-md px-2.5 sm:px-2 py-1 text-[11px] font-mono transition-colors cursor-pointer',
                   zoom === level
                     ? 'bg-[#191924] text-[#F8F8FC]'
                     : 'text-[#9999AA] hover:text-[#F8F8FC]'

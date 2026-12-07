@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+  FileArchive,
   FileImage,
   FileVideo,
   Globe,
@@ -8,7 +9,10 @@ import {
   Lock,
   Mail,
   Menu,
+  Minimize2,
   Settings,
+  Sparkles,
+  Wand2,
   X,
 } from 'lucide-react';
 import { validateImageFile } from '@/engine/imagePipeline';
@@ -48,6 +52,33 @@ const LazyBatchCleanupView = React.lazy(() =>
 const LazySettingsView = React.lazy(() =>
   import('@/views/SettingsView').then((m) => ({ default: m.SettingsView }))
 );
+const LazyImageUpscalerView = React.lazy(() =>
+  import('@/views/ImageUpscalerView').then((m) => ({ default: m.ImageUpscalerView }))
+);
+const LazyVideoUpscalerView = React.lazy(() =>
+  import('@/views/VideoUpscalerView').then((m) => ({ default: m.VideoUpscalerView }))
+);
+const LazyImageCompressorView = React.lazy(() =>
+  import('@/views/ImageCompressorView').then((m) => ({ default: m.ImageCompressorView }))
+);
+const LazyVideoCompressorView = React.lazy(() =>
+  import('@/views/VideoCompressorView').then((m) => ({ default: m.VideoCompressorView }))
+);
+const LazyUpscaleCompressView = React.lazy(() =>
+  import('@/views/UpscaleCompressView').then((m) => ({ default: m.UpscaleCompressView }))
+);
+
+const STUDIO_MOUNTABLE_IDS = new Set<AppRouteId>([
+  'image',
+  'video',
+  'batch',
+  'settings',
+  'image-upscaler',
+  'video-upscaler',
+  'image-compressor',
+  'video-compressor',
+  'upscale-compress',
+]);
 
 const NAV_ITEMS: Array<{
   id: NavPage;
@@ -60,6 +91,19 @@ const NAV_ITEMS: Array<{
   { id: 'video', label: 'Video Cleaner', icon: FileVideo, badge: 'Core' },
   { id: 'batch', label: 'Batch Cleanup', icon: Layers },
   { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+const MEDIA_ENHANCEMENT_NAV_ITEMS: Array<{
+  id: AppRouteId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+}> = [
+  { id: 'image-upscaler', label: 'Image Upscaler', icon: Sparkles },
+  { id: 'video-upscaler', label: 'Video Upscaler', icon: FileVideo },
+  { id: 'image-compressor', label: 'Image Compressor', icon: Minimize2 },
+  { id: 'video-compressor', label: 'Video Compressor', icon: FileArchive },
+  { id: 'upscale-compress', label: 'Upscale + Compress', icon: Wand2, badge: 'New' },
 ];
 
 interface FooterSocialLink {
@@ -161,9 +205,7 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
   });
   const [mountedStudios, setMountedStudios] = React.useState<Record<string, boolean>>(() => {
     const startId = initialRoute ?? (typeof window !== 'undefined' ? pathToRouteId(window.location.pathname) : 'home');
-    return startId === 'image' || startId === 'video' || startId === 'batch' || startId === 'settings'
-      ? { [startId]: true }
-      : {};
+    return STUDIO_MOUNTABLE_IDS.has(startId) ? { [startId]: true } : {};
   });
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
@@ -177,7 +219,7 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
 
   const navigateTo = React.useCallback((route: AppRouteId, pushHistory = true) => {
     setActivePage(route);
-    if (route === 'image' || route === 'video' || route === 'batch' || route === 'settings') {
+    if (STUDIO_MOUNTABLE_IDS.has(route)) {
       setMountedStudios((prev) => (prev[route] ? prev : { ...prev, [route]: true }));
     }
     if (pushHistory && typeof window !== 'undefined') {
@@ -281,42 +323,85 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Main Navigation" className="space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePage === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  navigateTo(item.id);
-                  setMobileMenuOpen(false);
-                }}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all cursor-pointer',
-                  isActive
-                    ? 'bg-gradient-to-r from-[#8B5CF6]/20 to-[#6D7CFF]/10 text-[#F8F8FC] border border-[#8B5CF6]/40 shadow-[0_0_20px_-10px_rgba(139,92,246,0.75)]'
-                    : 'text-[#9999AA] border border-transparent hover:bg-[#191924]/70 hover:text-[#F8F8FC]'
-                )}
-              >
-                <span className="flex items-center gap-3">
-                  <Icon
-                    className={cn(
-                      'h-4 w-4',
-                      isActive ? 'text-[#8B5CF6]' : 'text-[#9999AA]'
-                    )}
-                  />
-                  {item.label}
-                </span>
-                {item.badge && (
-                  <Badge variant="blue" className="px-1.5 py-0 text-[10px]">
-                    {item.badge}
-                  </Badge>
-                )}
-              </button>
-            );
-          })}
+        <nav aria-label="Main Navigation" className="space-y-4">
+          <div className="space-y-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activePage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    navigateTo(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={cn(
+                    'flex min-h-[44px] lg:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-all cursor-pointer',
+                    isActive
+                      ? 'bg-gradient-to-r from-[#8B5CF6]/20 to-[#6D7CFF]/10 text-[#F8F8FC] border border-[#8B5CF6]/40 shadow-[0_0_20px_-10px_rgba(139,92,246,0.75)]'
+                      : 'text-[#9999AA] border border-transparent hover:bg-[#191924]/70 hover:text-[#F8F8FC]'
+                  )}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon
+                      className={cn(
+                        'h-4 w-4',
+                        isActive ? 'text-[#8B5CF6]' : 'text-[#9999AA]'
+                      )}
+                    />
+                    {item.label}
+                  </span>
+                  {item.badge && (
+                    <Badge variant="blue" className="px-1.5 py-0 text-[10px]">
+                      {item.badge}
+                    </Badge>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1 border-t border-[#292938]/70 pt-3">
+            <span className="block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9999AA]">
+              MEDIA ENHANCEMENT
+            </span>
+            {MEDIA_ENHANCEMENT_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activePage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    navigateTo(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={cn(
+                    'flex min-h-[44px] lg:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-all cursor-pointer',
+                    isActive
+                      ? 'bg-gradient-to-r from-[#8B5CF6]/20 to-[#6D7CFF]/10 text-[#F8F8FC] border border-[#8B5CF6]/40 shadow-[0_0_20px_-10px_rgba(139,92,246,0.75)]'
+                      : 'text-[#9999AA] border border-transparent hover:bg-[#191924]/70 hover:text-[#F8F8FC]'
+                  )}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon
+                      className={cn(
+                        'h-4 w-4',
+                        isActive ? 'text-[#8B5CF6]' : 'text-[#9999AA]'
+                      )}
+                    />
+                    {item.label}
+                  </span>
+                  {item.badge && (
+                    <Badge variant="default" className="px-1.5 py-0 text-[10px]">
+                      {item.badge}
+                    </Badge>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </nav>
       </div>
 
@@ -335,48 +420,54 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
     </div>
   );
 
-  const hasMountedStudio =
-    Boolean(mountedStudios.image) ||
-    Boolean(mountedStudios.video) ||
-    Boolean(mountedStudios.batch) ||
-    Boolean(mountedStudios.settings);
+  const hasMountedStudio = Object.values(mountedStudios).some(Boolean);
 
   return (
     <TooltipProvider>
       <div className="lumamend-grid-bg min-h-screen flex flex-col lg:flex-row bg-[#09090D] text-[#F8F8FC]">
         {/* Mobile Header */}
-        <header className="flex items-center justify-between border-b border-[#292938] bg-[#12121A]/95 px-4 py-3 backdrop-blur lg:hidden">
-          <div className="flex items-center gap-2.5">
-            <img src="/lumamend-mark.svg" alt="LUMAMEND" className="h-7 w-7 rounded-lg" />
-            <span className="text-sm font-bold tracking-wider">LUMAMEND</span>
+        <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-[#292938] bg-[#12121A]/95 px-3 py-2.5 backdrop-blur lg:hidden">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src="/lumamend-mark.svg" alt="LUMAMEND" className="h-7 w-7 shrink-0 rounded-lg" />
+            <span className="text-sm font-bold tracking-wider truncate">LUMAMEND</span>
+            <Badge variant="default" className="hidden sm:inline-flex text-[10px] truncate max-w-[140px]">
+              {ROUTE_MAP[activePage]?.navLabel}
+            </Badge>
           </div>
           <button
             type="button"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="rounded-lg border border-[#292938] bg-[#191924] p-2 text-[#F8F8FC]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#292938] bg-[#191924] text-[#F8F8FC]"
           >
-            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </header>
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden">
-            <aside className="h-full w-72 border-r border-[#292938] bg-[#12121A]">
+          <div
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm lg:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <aside
+              className="h-full w-[min(86vw,18rem)] overflow-y-auto border-r border-[#292938] bg-[#12121A]"
+              onClick={(e) => e.stopPropagation()}
+            >
               {SidebarContent}
             </aside>
           </div>
         )}
 
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-68 lg:shrink-0 lg:border-r lg:border-[#292938] lg:bg-[#12121A]/85 lg:backdrop-blur-xl">
+        <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-68 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-[#292938] lg:bg-[#12121A]/85 lg:backdrop-blur-xl">
           {SidebarContent}
         </aside>
 
         {/* Main Workspace + Footer */}
-        <div className="flex min-h-screen flex-1 flex-col min-w-0">
-          <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="flex min-h-screen flex-1 flex-col min-w-0 pb-16 lg:pb-0">
+          <main className="mx-auto w-full max-w-[1380px] flex-1 min-w-0 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             <div className={activePage === 'home' ? 'block' : 'hidden'}>
               <HomeDashboard
                 recentJobs={recentJobs}
@@ -439,14 +530,44 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                     />
                   </div>
                 )}
+
+                {mountedStudios['image-upscaler'] && (
+                  <div className={activePage === 'image-upscaler' ? 'block' : 'hidden'}>
+                    <LazyImageUpscalerView />
+                  </div>
+                )}
+
+                {mountedStudios['video-upscaler'] && (
+                  <div className={activePage === 'video-upscaler' ? 'block' : 'hidden'}>
+                    <LazyVideoUpscalerView />
+                  </div>
+                )}
+
+                {mountedStudios['image-compressor'] && (
+                  <div className={activePage === 'image-compressor' ? 'block' : 'hidden'}>
+                    <LazyImageCompressorView />
+                  </div>
+                )}
+
+                {mountedStudios['video-compressor'] && (
+                  <div className={activePage === 'video-compressor' ? 'block' : 'hidden'}>
+                    <LazyVideoCompressorView />
+                  </div>
+                )}
+
+                {mountedStudios['upscale-compress'] && (
+                  <div className={activePage === 'upscale-compress' ? 'block' : 'hidden'}>
+                    <LazyUpscaleCompressView />
+                  </div>
+                )}
               </React.Suspense>
             )}
           </main>
 
           {/* Mandatory Footer */}
-          <footer className="border-t border-[#292938] bg-[#0c0c12]/90 px-6 py-4 text-xs text-[#9999AA]">
-            <div className="mx-auto flex max-w-[1380px] flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#292938]/60 pb-2.5 text-[11px]">
+          <footer className="border-t border-[#292938] bg-[#0c0c12]/90 px-4 py-4 sm:px-6 text-xs text-[#9999AA]">
+            <div className="mx-auto flex max-w-[1380px] flex-col gap-3 min-w-0">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#292938]/60 pb-2.5 text-[11px]">
                 {PUBLIC_DOC_ROUTE_IDS.map((docId) => {
                   const meta = ROUTE_MAP[docId];
                   return (
@@ -457,7 +578,7 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                         e.preventDefault();
                         navigateTo(docId);
                       }}
-                      className="text-[#9999AA] hover:text-[#F8F8FC] hover:underline"
+                      className="inline-flex min-h-[36px] sm:min-h-0 items-center text-[#9999AA] hover:text-[#F8F8FC] hover:underline"
                     >
                       {meta.navLabel}
                     </a>
@@ -465,7 +586,7 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                 })}
               </div>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div className="space-y-0.5">
+                <div className="space-y-0.5 min-w-0">
                   <p className="font-medium text-[#F8F8FC]">
                     © 2026 LUMAMEND. All Rights Reserved.
                   </p>
@@ -474,7 +595,7 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                     Independent software. Not affiliated with or endorsed by Google.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   {CREATOR_SOCIAL_LINKS.map((item) => (
                     <a
                       key={item.id}
@@ -483,7 +604,7 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                       rel={item.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
                       aria-label={item.label}
                       title={item.label}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#292938] bg-[#12121A] text-[#9999AA] transition-colors hover:border-[#8B5CF6]/55 hover:bg-[#191924] hover:text-[#F8F8FC]"
+                      className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-[#292938] bg-[#12121A] text-[#9999AA] transition-colors hover:border-[#8B5CF6]/55 hover:bg-[#191924] hover:text-[#F8F8FC]"
                     >
                       {item.renderIcon()}
                     </a>
@@ -492,6 +613,48 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
               </div>
             </div>
           </footer>
+
+          {/* Mobile Quick Action Bar */}
+          <nav
+            aria-label="Mobile Quick Navigation"
+            className="fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 border-t border-[#292938] bg-[#12121A]/95 backdrop-blur-md lg:hidden"
+          >
+            {(
+              [
+                { id: 'home', label: 'Home', icon: Home },
+                { id: 'video-upscaler', label: 'AI Video', icon: FileVideo },
+                { id: 'image', label: 'Clean', icon: Sparkles },
+              ] as const
+            ).map((tab) => {
+              const TabIcon = tab.icon;
+              const active = activePage === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    navigateTo(tab.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={cn(
+                    'flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium transition-colors',
+                    active ? 'text-[#F8F8FC] bg-[#8B5CF6]/15' : 'text-[#9999AA]'
+                  )}
+                >
+                  <TabIcon className={cn('h-4 w-4', active ? 'text-[#8B5CF6]' : 'text-[#9999AA]')} />
+                  <span className="truncate max-w-full">{tab.label}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium text-[#9999AA]"
+            >
+              <Menu className="h-4 w-4" />
+              <span>Tools</span>
+            </button>
+          </nav>
         </div>
       </div>
     </TooltipProvider>

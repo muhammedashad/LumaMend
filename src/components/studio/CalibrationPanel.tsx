@@ -497,7 +497,7 @@ export function CalibrationPanel({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div className="space-y-1">
                 <label className="text-[11px] text-[#9999AA]">Quality Mode</label>
                 <Select
@@ -509,7 +509,7 @@ export function CalibrationPanel({
                     })
                   }
                 >
-                  <SelectTrigger className="h-8 text-xs">
+                  <SelectTrigger className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -531,7 +531,7 @@ export function CalibrationPanel({
                     })
                   }
                 >
-                  <SelectTrigger className="h-8 text-xs">
+                  <SelectTrigger className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -700,7 +700,7 @@ export function CalibrationPanel({
                   variant="ghost"
                   size="sm"
                   onClick={() => preloadLamaModel()}
-                  className="h-7 w-full text-[11px] text-[#D8C7FF]"
+                  className="min-h-[44px] sm:min-h-0 sm:h-7 w-full text-[11px] text-[#D8C7FF]"
                 >
                   <Cpu className="h-3 w-3" />
                   Preload Neural Inpainter Model (WebGPU / WASM)
@@ -719,7 +719,7 @@ export function CalibrationPanel({
                 })
               }
             >
-              <SelectTrigger className="h-7 w-32">
+              <SelectTrigger className="min-h-[44px] sm:min-h-0 sm:h-7 w-32">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -975,8 +975,8 @@ export function VideoCleanerView({
       )}
 
       {metadata && detection && exportPlan && calibration && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_400px]">
-          <div className="space-y-6">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_400px] min-w-0">
+          <div className="space-y-6 min-w-0">
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1190,7 +1190,7 @@ export function VideoCleanerView({
                               setIsPlayingFrames(true);
                             }
                           }}
-                          className="h-8 text-xs"
+                          className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs"
                         >
                           {isPlayingFrames ? (
                             <>
@@ -1212,7 +1212,7 @@ export function VideoCleanerView({
                           disabled={isPlayingFrames}
                           onClick={() => void captureFrameAt(0)}
                           title="Jump to first frame"
-                          className="h-8 px-2 text-xs"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-8 px-2 text-xs"
                         >
                           <SkipBack className="h-3.5 w-3.5" />
                         </Button>
@@ -1226,7 +1226,7 @@ export function VideoCleanerView({
                             const step = 1 / Math.max(1, metadata.fps);
                             void captureFrameAt(Math.max(0, inspectTimeSec - step));
                           }}
-                          className="h-8 px-2.5 text-xs"
+                          className="min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 text-xs"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
                           -1 Frame
@@ -1243,7 +1243,7 @@ export function VideoCleanerView({
                               Math.min(Math.max(0, metadata.durationSeconds - 0.01), inspectTimeSec + step)
                             );
                           }}
-                          className="h-8 px-2.5 text-xs"
+                          className="min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 text-xs"
                         >
                           +1 Frame
                           <ChevronRight className="h-3.5 w-3.5" />
@@ -1256,7 +1256,7 @@ export function VideoCleanerView({
                             key={spd}
                             type="button"
                             onClick={() => setPlaybackSpeed(spd)}
-                            className={`rounded-md border px-2 py-1 font-mono text-[11px] cursor-pointer ${
+                            className={`min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-md border px-2.5 sm:px-2 py-1 font-mono text-[11px] cursor-pointer ${
                               playbackSpeed === spd
                                 ? 'border-[#8B5CF6] bg-[#191924] text-[#F8F8FC]'
                                 : 'border-[#292938] bg-[#0e0e15] text-[#9999AA]'
@@ -1297,13 +1297,13 @@ export function VideoCleanerView({
               <TabsContent value="video-playback" className="space-y-3">
                 <Card>
                   <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
                         size="sm"
                         variant={isDualPlaying ? 'secondary' : 'default'}
                         onClick={() => setIsDualPlaying((v) => !v)}
-                        className="h-8 text-xs"
+                        className="min-h-[44px] sm:min-h-0 sm:h-8 text-xs"
                       >
                         {isDualPlaying ? (
                           <>
@@ -1327,7 +1327,7 @@ export function VideoCleanerView({
                           if (dualLeftVideoRef.current) dualLeftVideoRef.current.currentTime = 0;
                           if (dualRightVideoRef.current) dualRightVideoRef.current.currentTime = 0;
                         }}
-                        className="h-8 px-2.5 text-xs"
+                        className="min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 text-xs"
                       >
                         <SkipBack className="h-3.5 w-3.5" />
                         Reset

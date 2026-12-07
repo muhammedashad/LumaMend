@@ -1614,9 +1614,9 @@ export function reconstructFullImage(
 
   const hasManualBrush = Boolean(
     calibration.manualBrushMask &&
-      calibration.manualBrushMask.width === mediaWidth &&
-      calibration.manualBrushMask.height === mediaHeight &&
-      calibration.manualBrushMask.addMask.some((v) => v > 0)
+    calibration.manualBrushMask.width === mediaWidth &&
+    calibration.manualBrushMask.height === mediaHeight &&
+    calibration.manualBrushMask.addMask.some((v) => v > 0)
   );
 
   // Sync outline-residual or manual-brush path: use 3-layer contour mask + exemplar synthesis + Method C harmonization
@@ -1669,12 +1669,12 @@ export function reconstructFullImage(
         calibration.backgroundType && calibration.backgroundType !== 'auto'
           ? calibration.backgroundType
           : classifySurroundingBackground(
-              sourceRgba,
-              mediaWidth,
-              mediaHeight,
-              region,
-              holeMask
-            );
+            sourceRgba,
+            mediaWidth,
+            mediaHeight,
+            region,
+            holeMask
+          );
       const harmonized = harmonizeInpaintedRegion(
         sourceRgba,
         rawCandidate,

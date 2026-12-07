@@ -1,4 +1,14 @@
-export type StudioRouteId = 'home' | 'image' | 'video' | 'batch' | 'settings';
+export type StudioRouteId =
+  | 'home'
+  | 'image'
+  | 'video'
+  | 'batch'
+  | 'settings'
+  | 'image-upscaler'
+  | 'video-upscaler'
+  | 'image-compressor'
+  | 'video-compressor'
+  | 'upscale-compress';
 
 export type PublicDocRouteId =
   | 'features'
@@ -100,6 +110,61 @@ export const ROUTE_LIST: RouteSeoMeta[] = [
     keywords: 'WebCodecs browser compatibility, LumaMend settings, lossless export settings',
     changefreq: 'monthly',
     priority: '0.6',
+  },
+  {
+    id: 'image-upscaler',
+    path: '/image-upscaler',
+    navLabel: 'Image Upscaler',
+    title: 'AI Image Upscaler (2× & 4× WebGPU) – LumaMend Studio',
+    description:
+      'Upscale PNG, JPG, and WebP images locally by 1×, 2×, or 4× in your browser using tiled SPAN and Real-ESRGAN ONNX models on WebGPU with alpha preservation.',
+    keywords: 'AI image upscaler, Real-ESRGAN WebGPU, SPAN 2x ONNX, online image upscaler, LumaMend',
+    changefreq: 'weekly',
+    priority: '0.9',
+  },
+  {
+    id: 'video-upscaler',
+    path: '/video-upscaler',
+    navLabel: 'Video Upscaler',
+    title: 'AI Video Upscaler with Temporal Stability – LumaMend Studio',
+    description:
+      'Enhance and upscale MP4 and WebM videos in your browser with frame-by-frame ONNX super-resolution, anti-flicker temporal stabilization, and audio preservation.',
+    keywords: 'AI video upscaler, browser video upscaler, WebCodecs super resolution, LumaMend',
+    changefreq: 'weekly',
+    priority: '0.9',
+  },
+  {
+    id: 'image-compressor',
+    path: '/image-compressor',
+    navLabel: 'Image Compressor',
+    title: 'Smart Image Compressor (WebP, AVIF, JPEG, PNG) – LumaMend',
+    description:
+      'Compress images to WebP, AVIF, JPEG, or PNG with adaptive KB/MB target size search, PSNR quality guardrails, alpha transparency preservation, and ZIP export.',
+    keywords: 'smart image compressor, target file size AVIF WebP, browser image optimizer, LumaMend',
+    changefreq: 'weekly',
+    priority: '0.8',
+  },
+  {
+    id: 'video-compressor',
+    path: '/video-compressor',
+    navLabel: 'Video Compressor',
+    title: 'Smart Video Compressor (H.264, H.265, AV1, VP9) – LumaMend',
+    description:
+      'Compress MP4, MOV, and WebM videos locally using WebCodecs hardware encoding for H.264, H.265, AV1, and VP9 with target bitrate control and original audio.',
+    keywords: 'smart video compressor, WebCodecs H265 AV1 compressor, MP4 size reducer, LumaMend',
+    changefreq: 'weekly',
+    priority: '0.8',
+  },
+  {
+    id: 'upscale-compress',
+    path: '/upscale-compress',
+    navLabel: 'Upscale + Compress',
+    title: 'Upscale + Compress Combined Workflow – LumaMend Studio',
+    description:
+      'Run AI super-resolution followed immediately by WebP/AVIF format comparison or H.265/AV1 video compression cleanly in your browser.',
+    keywords: 'upscale and compress, AI upscale WebP AVIF workflow, LumaMend',
+    changefreq: 'weekly',
+    priority: '0.8',
   },
   {
     id: 'features',

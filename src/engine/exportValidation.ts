@@ -174,6 +174,32 @@ export function parseEncodedImageDimensions(
     }
   }
 
+  // ISOBMFF / AVIF container (`ftyp` + `ispe` ImageSpatialExtentsProperty box)
+  if (
+    bytes.length >= 24 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let i = 12; i + 16 < bytes.length; i++) {
+      if (
+        bytes[i] === 0x69 &&
+        bytes[i + 1] === 0x73 &&
+        bytes[i + 2] === 0x70 &&
+        bytes[i + 3] === 0x65 &&
+        i + 16 <= bytes.length
+      ) {
+        const w = view.getUint32(i + 8, false);
+        const h = view.getUint32(i + 12, false);
+        if (w > 0 && w <= 32768 && h > 0 && h <= 32768) {
+          return { width: w, height: h };
+        }
+      }
+    }
+  }
+
   void mimeType;
   return null;
 }
