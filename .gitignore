@@ -4,6 +4,7 @@ dist/
 dist-ssr/
 coverage/
 .vercel/
+.netlify/
 
 # Environment & Secrets
 .env

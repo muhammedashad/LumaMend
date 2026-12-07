@@ -34,7 +34,7 @@ function clampByte(v: number): number {
  * Extracts a generous square context patch (up to 512x512 native resolution) surrounding
  * the watermark mask box so LaMa receives neighboring ripples, sand grain, reflections, or edges.
  */
-function computeContextPatchBounds(
+export function computeContextPatchBounds(
   mediaWidth: number,
   mediaHeight: number,
   roi: WatermarkRegion

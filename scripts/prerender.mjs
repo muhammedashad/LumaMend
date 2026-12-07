@@ -8,13 +8,19 @@ const SSR_DIR = path.join(ROOT_DIR, 'dist-ssr');
 const TEMPLATE_PATH = path.join(DIST_DIR, 'index.html');
 
 function resolveSiteUrl() {
-  const fromEnv = (process.env.VITE_SITE_URL || process.env.SITE_URL || '').trim();
+  const fromEnv = (
+    process.env.VITE_SITE_URL ||
+    process.env.SITE_URL ||
+    process.env.URL ||
+    process.env.DEPLOY_PRIME_URL ||
+    ''
+  ).trim();
   if (fromEnv) return fromEnv.replace(/\/+$/, '');
   const vercelUrl = (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || '').trim();
   if (vercelUrl) {
     return (vercelUrl.startsWith('http') ? vercelUrl : `https://${vercelUrl}`).replace(/\/+$/, '');
   }
-  return 'https://lumamend.vercel.app';
+  return 'https://lumamend.netlify.app';
 }
 
 function escapeAttr(val) {
@@ -75,6 +81,33 @@ function replaceMeta(html, route, siteUrl) {
       `<meta name="twitter:image" content="${escapeAttr(ogImage)}" />`
     );
 
+  const breadcrumbLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'LumaMend Studio',
+        item: `${siteUrl}/`,
+      },
+      ...(route.path !== '/'
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: route.navLabel,
+              item: canonical,
+            },
+          ]
+        : []),
+    ],
+  });
+
+  out = out.replace(
+    /<\/head>/i,
+    `  <script type="application/ld+json">${breadcrumbLd}</script>\n  </head>`
+  );
   out = out.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${route.appHtml}</div>`);
   return out;
 }

@@ -1,0 +1,8 @@
+# Exclude non-production sample assets, build caches, and local test outputs from Netlify deploys
+test-assets/
+node_modules/
+dist-ssr/
+coverage/
+.vercel/
+*.local
+*.log

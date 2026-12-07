@@ -28,8 +28,8 @@ import type {
 } from '@/workers/upscale.worker';
 
 export const MODEL_URLS: Record<UpscaleModelKey, string> = {
-  'span-2x': '/models/span_x2_ch48.onnx',
-  'realesr-4x': '/models/realesr-general-x4v3.onnx',
+  'span-2x': import.meta.env.VITE_SPAN_MODEL_URL || '/models/span_x2_ch48.onnx',
+  'realesr-4x': import.meta.env.VITE_REALESR_MODEL_URL || '/models/realesr-general-x4v3.onnx',
 };
 
 export interface ImageUpscaleOptions {

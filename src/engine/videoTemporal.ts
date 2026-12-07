@@ -264,8 +264,8 @@ export function analyzeVideoTemporalSignature(
       const redPct =
         recStats.preBoundaryEdgeEnergy > 0
           ? ((recStats.preBoundaryEdgeEnergy - recStats.postBoundaryEdgeEnergy) /
-              recStats.preBoundaryEdgeEnergy) *
-            100
+            recStats.preBoundaryEdgeEnergy) *
+          100
           : 100;
       if (recStats.postBoundaryEdgeEnergy > 24 && redPct < 55) {
         hasStrongOutline = true;

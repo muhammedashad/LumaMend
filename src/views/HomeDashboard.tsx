@@ -1,12 +1,17 @@
 import {
   ArrowRight,
+  ArrowLeftRight,
   CheckCircle2,
   Clock,
+  Crop,
   FileImage,
   FileVideo,
+  Film,
   Layers,
   Lock,
   Minimize2,
+  Music,
+  Scissors,
   ShieldCheck,
   Sparkles,
   Wand2,
@@ -29,6 +34,111 @@ interface HomeDashboardProps {
   onRouteFiles: (files: File[]) => void;
 }
 
+const STUDIO_WORKSPACES: Array<{
+  id: AppRouteId;
+  category: string;
+  title: string;
+  desc: string;
+  icon: typeof Sparkles;
+  accent: string;
+  badge: string;
+  actions: Array<{ id: AppRouteId; label: string }>;
+}> = [
+  {
+    id: 'image-converter',
+    category: 'IMAGE STUDIO',
+    title: 'Image Studio',
+    desc: 'Convert PNG, JPG, WebP, AVIF, GIF, TIFF, and SVG, resize/crop/rotate, compress, inspect EXIF, or clean watermarks.',
+    icon: FileImage,
+    accent: 'text-[#8B5CF6]',
+    badge: 'Lossless + AI',
+    actions: [
+      { id: 'image-converter', label: 'Image Converter' },
+      { id: 'image-resizer', label: 'Resizer & Crop' },
+      { id: 'image-compressor', label: 'Image Compressor' },
+      { id: 'image-upscaler', label: 'AI Upscaler' },
+      { id: 'image', label: 'Image Cleaner' },
+    ],
+  },
+  {
+    id: 'video-converter',
+    category: 'VIDEO STUDIO',
+    title: 'Video Studio',
+    desc: 'Convert MP4, MOV, WebM, MKV, trim timelines, change playback speed, merge clips, create GIFs, upscale with WebGPU, or clean frames.',
+    icon: FileVideo,
+    accent: 'text-[#6D7CFF]',
+    badge: 'WebCodecs',
+    actions: [
+      { id: 'video-converter', label: 'Video Converter' },
+      { id: 'video-cutter', label: 'Cutter & Speed' },
+      { id: 'video-merger', label: 'Video Merger' },
+      { id: 'video-to-gif', label: 'Video to GIF' },
+      { id: 'video-upscaler', label: 'AI Video Upscaler' },
+      { id: 'video', label: 'Video Cleaner' },
+    ],
+  },
+  {
+    id: 'audio-converter',
+    category: 'AUDIO STUDIO',
+    title: 'Audio Studio',
+    desc: 'Convert MP3, WAV, M4A, OGG & FLAC, compress voice/music, normalize volume, merge tracks, or transcribe speech with Whisper.',
+    icon: Music,
+    accent: 'text-emerald-400',
+    badge: 'MP3 / Whisper',
+    actions: [
+      { id: 'audio-converter', label: 'Audio Converter' },
+      { id: 'audio-compressor', label: 'Audio Compressor' },
+      { id: 'video-to-mp3', label: 'Audio Extractor' },
+      { id: 'speech-to-text', label: 'Speech to Text' },
+    ],
+  },
+  {
+    id: 'format-converter',
+    category: 'UNIVERSAL & PDF',
+    title: 'Format Converter & PDF',
+    desc: 'Universal image/video/audio format converter plus browser Image-to-PDF and PDF-to-Images conversion.',
+    icon: ArrowLeftRight,
+    accent: 'text-[#D8C7FF]',
+    badge: 'All Media + PDF',
+    actions: [
+      { id: 'format-converter', label: 'Format Converter' },
+      { id: 'pdf-tools', label: 'PDF Tools' },
+      { id: 'metadata-viewer', label: 'EXIF & Codec Inspector' },
+    ],
+  },
+  {
+    id: 'ai-image-enhancer',
+    category: 'AI LAB',
+    title: 'AI Lab & Restoration',
+    desc: 'Remove backgrounds, clean objects with LaMa brush, extract OCR text, estimate depth, or upscale 2×/4× on WebGPU.',
+    icon: Wand2,
+    accent: 'text-[#8B5CF6]',
+    badge: 'WebGPU / ONNX',
+    actions: [
+      { id: 'background-remover', label: 'Background Remover' },
+      { id: 'ai-image-enhancer', label: 'AI Enhancer' },
+      { id: 'object-cleanup', label: 'Object Cleanup' },
+      { id: 'ocr', label: 'OCR Text' },
+      { id: 'ai-lab', label: 'Depth & Segments' },
+      { id: 'upscale-compress', label: 'Upscale + Compress' },
+    ],
+  },
+  {
+    id: 'batch-processor',
+    category: 'BATCH & UTILITIES',
+    title: 'Batch Processing Queues',
+    desc: 'Queue mixed images, videos, and audio with sequential memory protection, naming rules, retry support, and ZIP archives.',
+    icon: Layers,
+    accent: 'text-[#C3CAFF]',
+    badge: 'ZIP Export',
+    actions: [
+      { id: 'batch-processor', label: 'Batch Processor' },
+      { id: 'batch', label: 'Batch Cleanup' },
+      { id: 'metadata-viewer', label: 'Metadata Viewer' },
+    ],
+  },
+];
+
 export function HomeDashboard({
   recentJobs,
   onNavigate,
@@ -45,133 +155,119 @@ export function HomeDashboard({
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="default">
               <Sparkles className="h-3 w-3" />
-              Reverse-Alpha Mathematical Reconstruction
+              LUMAMEND STUDIO · Everything Your Media Needs. In One Place.
             </Badge>
             <Badge variant="secondary">
               <Lock className="h-3 w-3 text-emerald-400" />
-              100% Client-Side · Free Forever
+              100% Browser-Based · No Uploads or Subscriptions
             </Badge>
           </div>
 
           <div className="space-y-2.5">
             <h1 className="text-3xl font-bold tracking-tight text-[#F8F8FC] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
-              Restore your media. Keep the quality.
+              Free Online Image, Video &amp; Audio Tools
             </h1>
             <p className="max-w-2xl text-base text-[#9999AA] sm:text-lg">
-              Clean supported Google Flow Omni watermarks from your images and videos, directly in your browser.
+              Convert, compress, resize and enhance your media with free browser-based image, video and audio tools.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button size="lg" onClick={() => onNavigate('video')}>
-              <FileVideo className="h-4 w-4" />
-              Open Video Cleaner
+            <Button size="lg" onClick={() => onNavigate('format-converter')}>
+              <ArrowLeftRight className="h-4 w-4" />
+              Universal Format Converter
               <ArrowRight className="h-4 w-4" />
             </Button>
-            <Button variant="secondary" size="lg" onClick={() => onNavigate('image')}>
+            <Button variant="secondary" size="lg" onClick={() => onNavigate('video')}>
+              <FileVideo className="h-4 w-4 text-[#6D7CFF]" />
+              Open Video Cleaner
+            </Button>
+            <Button variant="outline" size="lg" onClick={() => onNavigate('image')}>
               <FileImage className="h-4 w-4 text-[#8B5CF6]" />
               Open Image Cleaner
-            </Button>
-            <Button variant="outline" size="lg" onClick={() => onNavigate('batch')}>
-              <Layers className="h-4 w-4 text-[#6D7CFF]" />
-              Batch Queue
             </Button>
           </div>
 
           <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs text-[#9999AA]">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              No credits or subscriptions
+              No credits or registration
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              No server uploads
+              No default server uploads
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              Direct audio stream copy
+              Direct stream copy &amp; WebCodecs
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              SynthID untouched
+              On-demand WebGPU / WASM AI
             </span>
           </div>
         </div>
       </section>
 
-      {/* Primary Workspace Cards */}
-      <section className="grid gap-5 md:grid-cols-2">
-        <Card
-          onClick={() => onNavigate('video')}
-          className="group cursor-pointer border-[#292938] transition-all duration-200 hover:border-[#6D7CFF]/60 hover:bg-[#161622]"
-        >
-          <CardHeader>
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#6D7CFF]/35 bg-[#6D7CFF]/15 text-[#6D7CFF]">
-                <FileVideo className="h-5 w-5" />
-              </div>
-              <Badge variant="blue">Priority Studio · WebCodecs</Badge>
-            </div>
-            <CardTitle className="text-lg group-hover:text-[#C3CAFF] transition-colors">
-              Video Cleaner
-            </CardTitle>
-            <CardDescription>
-              Frame-by-frame Google Flow Omni &amp; Veo video watermark reconstruction via browser WebCodecs and Mediabunny.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-xs text-[#9999AA]">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-[#292938] bg-[#0d0d14] px-3 py-2">
-                <span className="block text-[10px] uppercase tracking-wider">Containers</span>
-                <span className="font-mono text-[#F8F8FC]">MP4 · MOV · WebM</span>
-              </div>
-              <div className="rounded-lg border border-[#292938] bg-[#0d0d14] px-3 py-2">
-                <span className="block text-[10px] uppercase tracking-wider">Audio Pipeline</span>
-                <span className="font-mono text-emerald-300">Direct Stream Copy</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 font-medium text-[#6D7CFF]">
-              <span>Launch Video Studio</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Six Organized Workspaces */}
+      <section aria-label="Studio Workspaces" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {STUDIO_WORKSPACES.map((ws) => {
+          const Icon = ws.icon;
+          return (
+            <Card key={ws.title} className="flex flex-col justify-between border-[#292938] bg-[#12121A]/90">
+              <CardHeader className="pb-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292938] bg-[#191924]">
+                    <Icon className={`h-5 w-5 ${ws.accent}`} />
+                  </div>
+                  <Badge variant="secondary" className="text-[10px]">
+                    {ws.badge}
+                  </Badge>
+                </div>
+                <CardTitle className="text-base">{ws.title}</CardTitle>
+                <CardDescription className="text-xs leading-relaxed">{ws.desc}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-1.5 pt-0">
+                {ws.actions.map((act) => (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => onNavigate(act.id)}
+                    className="min-h-[36px] rounded-lg border border-[#292938] bg-[#0d0d14] px-2.5 py-1 text-[11px] font-medium text-[#D8C7FF] transition-colors hover:border-[#8B5CF6]/60 hover:bg-[#191924] cursor-pointer"
+                  >
+                    {act.label}
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </section>
 
-        <Card
-          onClick={() => onNavigate('image')}
-          className="group cursor-pointer border-[#292938] transition-all duration-200 hover:border-[#8B5CF6]/60 hover:bg-[#161622]"
-        >
-          <CardHeader>
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#8B5CF6]/35 bg-[#8B5CF6]/15 text-[#8B5CF6]">
-                <FileImage className="h-5 w-5" />
-              </div>
-              <Badge variant="default">Lossless PNG + ICC</Badge>
-            </div>
-            <CardTitle className="text-lg group-hover:text-[#D8C7FF] transition-colors">
-              Image Cleaner
-            </CardTitle>
-            <CardDescription>
-              Exact reverse-alpha recovery for Omni &amp; Omni Flash images with 100% bit-exact pixel preservation outside the watermark region.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-xs text-[#9999AA]">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-[#292938] bg-[#0d0d14] px-3 py-2">
-                <span className="block text-[10px] uppercase tracking-wider">Formats</span>
-                <span className="font-mono text-[#F8F8FC]">PNG · JPG · WebP</span>
-              </div>
-              <div className="rounded-lg border border-[#292938] bg-[#0d0d14] px-3 py-2">
-                <span className="block text-[10px] uppercase tracking-wider">Inspection</span>
-                <span className="font-mono text-[#D8C7FF]">Slider &amp; 400% Zoom</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 font-medium text-[#8B5CF6]">
-              <span>Launch Image Studio</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Quick Action Strip */}
+      <section aria-label="Quick Studio Shortcuts" className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+        {[
+          { id: 'image-resizer' as AppRouteId, label: 'Resize & Crop', icon: Crop },
+          { id: 'video-cutter' as AppRouteId, label: 'Trim & Extract', icon: Scissors },
+          { id: 'video-to-gif' as AppRouteId, label: 'Video to GIF', icon: Film },
+          { id: 'image-compressor' as AppRouteId, label: 'Smart Compress', icon: Minimize2 },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onNavigate(item.id)}
+              className="flex min-h-[48px] items-center justify-between rounded-2xl border border-[#292938] bg-[#12121A]/85 px-4 py-3 text-left text-sm font-medium text-[#F8F8FC] transition-colors hover:border-[#8B5CF6]/55 hover:bg-[#191924] cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className="h-4 w-4 text-[#8B5CF6]" />
+                {item.label}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#9999AA]" />
+            </button>
+          );
+        })}
       </section>
 
       {/* Universal Smart Dropzone */}
@@ -181,7 +277,7 @@ export function HomeDashboard({
             Quick Upload Workspace
           </h2>
           <span className="text-xs text-[#9999AA]">
-            Auto-routes single image, video, or mixed batch
+            Auto-routes watermark cleanup or mixed batches
           </span>
         </div>
 
@@ -189,13 +285,15 @@ export function HomeDashboard({
           accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm"
           multiple
           title="Drop images or videos anywhere here to start"
-          subtitle="Single video opens Video Cleaner, single or multiple images open Image Cleaner, and mixed media opens Batch Cleanup."
+          subtitle="Single video opens Video Cleaner, images open Image Cleaner, and mixed media opens Batch Cleanup — or launch Format Converter above."
           formatsLabel="PNG · JPG · JPEG · WEBP · MP4 · MOV · WEBM"
           onFilesSelected={(files) => {
             const validImgCount = files.filter((f) => validateImageFile(f).valid).length;
             const validVidCount = files.filter((f) => validateVideoFile(f).valid).length;
             if (validImgCount > 0 || validVidCount > 0) {
               onRouteFiles(files);
+            } else {
+              onNavigate('format-converter');
             }
           }}
         />
@@ -221,7 +319,7 @@ export function HomeDashboard({
                 No processed media in this session yet
               </p>
               <p className="mt-1 max-w-md">
-                Upload a Google Flow Omni image or video above, or open Video Cleaner / Image Cleaner to inspect watermark reconstruction quality live.
+                Open any workspace above — Format Converter, Image/Video Converter, Resizer, GIF Maker, Compressor, AI Upscaler, or Watermark Cleaner.
               </p>
             </CardContent>
           </Card>
@@ -257,79 +355,7 @@ export function HomeDashboard({
         )}
       </section>
 
-      {/* Media Enhancement Studio Quick Access */}
-      <section aria-label="Media Enhancement Suite" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#9999AA]">
-            Media Enhancement Suite
-          </h2>
-          <span className="text-xs text-[#9999AA]">
-            AI Super-Resolution &amp; Adaptive Compression · 100% Client-Side
-          </span>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            {
-              id: 'image-upscaler' as AppRouteId,
-              title: 'Image Upscaler',
-              desc: '1× / 2× SPAN & 4× Real-ESRGAN tiled WebGPU enhancement.',
-              icon: Sparkles,
-              accent: 'text-[#8B5CF6]',
-            },
-            {
-              id: 'video-upscaler' as AppRouteId,
-              title: 'Video Upscaler',
-              desc: 'Temporal anti-flicker frame enhancement with audio intact.',
-              icon: FileVideo,
-              accent: 'text-[#6D7CFF]',
-            },
-            {
-              id: 'image-compressor' as AppRouteId,
-              title: 'Image Compressor',
-              desc: 'WebP, AVIF, JPEG & PNG adaptive KB/MB target compression.',
-              icon: Minimize2,
-              accent: 'text-emerald-400',
-            },
-            {
-              id: 'video-compressor' as AppRouteId,
-              title: 'Video Compressor',
-              desc: 'H.264, H.265, AV1 & VP9 constant-quality or target size.',
-              icon: FileVideo,
-              accent: 'text-[#C3CAFF]',
-            },
-            {
-              id: 'upscale-compress' as AppRouteId,
-              title: 'Upscale + Compress',
-              desc: 'Chain neural upscaling directly into format comparison.',
-              icon: Wand2,
-              accent: 'text-[#D8C7FF]',
-            },
-          ].map((tool) => {
-            const Icon = tool.icon;
-            return (
-              <button
-                key={tool.id}
-                type="button"
-                onClick={() => onNavigate(tool.id)}
-                className="group rounded-2xl border border-[#292938] bg-[#12121A]/85 p-3.5 text-left transition-all hover:border-[#8B5CF6]/55 hover:bg-[#191924] cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <Icon className={`h-4 w-4 ${tool.accent}`} />
-                  <ArrowRight className="h-3.5 w-3.5 text-[#9999AA] transition-transform group-hover:translate-x-0.5" />
-                </div>
-                <span className="mt-2 block text-sm font-semibold text-[#F8F8FC]">
-                  {tool.title}
-                </span>
-                <span className="mt-1 block text-[11px] leading-relaxed text-[#9999AA]">
-                  {tool.desc}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Public Documentation & Cleanup Guides (crawlable internal links & HTML overview) */}
+      {/* Public Documentation & Guides */}
       <section aria-label="Guides and Studio Documentation" className="space-y-3 border-t border-[#292938] pt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -337,10 +363,21 @@ export function HomeDashboard({
               Guides &amp; Architecture Documentation
             </h2>
             <p className="text-xs text-[#9999AA]">
-              Learn how LumaMend reconstructs Google Flow Omni images &amp; videos at original resolution in your browser.
+              Technical details on LumaMend Studio local codecs, privacy guarantees, and reconstruction architecture.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
+            <a
+              href="/format-converter"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('format-converter');
+              }}
+              className="text-[#D8C7FF] hover:underline"
+            >
+              /format-converter
+            </a>
+            <span className="text-[#292938]">·</span>
             <a
               href="/image-cleaner"
               onClick={(e) => {

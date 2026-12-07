@@ -1,15 +1,27 @@
 import * as React from 'react';
 import {
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronRight,
+  Crop,
+  Eye,
   FileArchive,
   FileImage,
+  FileText,
   FileVideo,
+  Film,
   Globe,
   Home,
   Layers,
   Lock,
   Mail,
   Menu,
+  Mic,
   Minimize2,
+  Mountain,
+  Music,
+  ScanText,
+  Scissors,
   Settings,
   Sparkles,
   Wand2,
@@ -34,7 +46,7 @@ import {
   resolveSiteOrigin,
   type AppRouteId,
 } from '@/seo/routes';
-import { HomeDashboard, type NavPage } from '@/views/HomeDashboard';
+import { HomeDashboard } from '@/views/HomeDashboard';
 import { PublicContentView } from '@/views/PublicContentView';
 import { Badge } from '@/components/ui/badge';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -67,43 +79,168 @@ const LazyVideoCompressorView = React.lazy(() =>
 const LazyUpscaleCompressView = React.lazy(() =>
   import('@/views/UpscaleCompressView').then((m) => ({ default: m.UpscaleCompressView }))
 );
+const LazyFormatConverterView = React.lazy(() =>
+  import('@/views/FormatConverterView').then((m) => ({ default: m.FormatConverterView }))
+);
+const LazyImageConverterView = React.lazy(() =>
+  import('@/views/ImageConverterView').then((m) => ({ default: m.ImageConverterView }))
+);
+const LazyImageResizerView = React.lazy(() =>
+  import('@/views/ImageResizerView').then((m) => ({ default: m.ImageResizerView }))
+);
+const LazyVideoConverterView = React.lazy(() =>
+  import('@/views/VideoConverterView').then((m) => ({ default: m.VideoConverterView }))
+);
+const LazyVideoCutterView = React.lazy(() =>
+  import('@/views/VideoCutterView').then((m) => ({ default: m.VideoCutterView }))
+);
+const LazyVideoMergerView = React.lazy(() =>
+  import('@/views/VideoMergerView').then((m) => ({ default: m.VideoMergerView }))
+);
+const LazyVideoToGifView = React.lazy(() =>
+  import('@/views/VideoToGifView').then((m) => ({ default: m.VideoToGifView }))
+);
+const LazyAudioExtractorView = React.lazy(() =>
+  import('@/views/AudioExtractorView').then((m) => ({ default: m.AudioExtractorView }))
+);
+const LazyMetadataViewerView = React.lazy(() =>
+  import('@/views/MetadataViewerView').then((m) => ({ default: m.MetadataViewerView }))
+);
+const LazyUniversalBatchView = React.lazy(() =>
+  import('@/views/UniversalBatchView').then((m) => ({ default: m.UniversalBatchView }))
+);
+const LazyBackgroundRemoverView = React.lazy(() =>
+  import('@/views/BackgroundRemoverView').then((m) => ({ default: m.BackgroundRemoverView }))
+);
+const LazyObjectCleanupView = React.lazy(() =>
+  import('@/views/ObjectCleanupView').then((m) => ({ default: m.ObjectCleanupView }))
+);
+const LazyOcrExtractorView = React.lazy(() =>
+  import('@/views/OcrExtractorView').then((m) => ({ default: m.OcrExtractorView }))
+);
+const LazyAiImageEnhancerView = React.lazy(() =>
+  import('@/views/AiImageEnhancerView').then((m) => ({ default: m.AiImageEnhancerView }))
+);
+const LazyAiVisionLabView = React.lazy(() =>
+  import('@/views/AiVisionLabView').then((m) => ({ default: m.AiVisionLabView }))
+);
+const LazyAudioConverterView = React.lazy(() =>
+  import('@/views/AudioConverterView').then((m) => ({ default: m.AudioConverterView }))
+);
+const LazyAudioCompressorView = React.lazy(() =>
+  import('@/views/AudioCompressorView').then((m) => ({ default: m.AudioCompressorView }))
+);
+const LazySpeechToTextView = React.lazy(() =>
+  import('@/views/SpeechToTextView').then((m) => ({ default: m.SpeechToTextView }))
+);
+const LazyPdfToolsView = React.lazy(() =>
+  import('@/views/PdfToolsView').then((m) => ({ default: m.PdfToolsView }))
+);
 
 const STUDIO_MOUNTABLE_IDS = new Set<AppRouteId>([
   'image',
   'video',
   'batch',
+  'batch-processor',
   'settings',
   'image-upscaler',
   'video-upscaler',
   'image-compressor',
   'video-compressor',
   'upscale-compress',
+  'format-converter',
+  'image-converter',
+  'image-resizer',
+  'video-converter',
+  'video-cutter',
+  'video-merger',
+  'video-to-gif',
+  'video-to-mp3',
+  'metadata-viewer',
+  'background-remover',
+  'ai-image-enhancer',
+  'object-cleanup',
+  'ocr',
+  'ai-lab',
+  'audio-converter',
+  'audio-compressor',
+  'speech-to-text',
+  'pdf-tools',
 ]);
 
-const NAV_ITEMS: Array<{
-  id: NavPage;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
-}> = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'image', label: 'Image Cleaner', icon: FileImage },
-  { id: 'video', label: 'Video Cleaner', icon: FileVideo, badge: 'Core' },
-  { id: 'batch', label: 'Batch Cleanup', icon: Layers },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
-
-const MEDIA_ENHANCEMENT_NAV_ITEMS: Array<{
+interface SidebarNavEntry {
   id: AppRouteId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
-}> = [
-  { id: 'image-upscaler', label: 'Image Upscaler', icon: Sparkles },
-  { id: 'video-upscaler', label: 'Video Upscaler', icon: FileVideo },
-  { id: 'image-compressor', label: 'Image Compressor', icon: Minimize2 },
-  { id: 'video-compressor', label: 'Video Compressor', icon: FileArchive },
-  { id: 'upscale-compress', label: 'Upscale + Compress', icon: Wand2, badge: 'New' },
+}
+
+interface SidebarCategory {
+  key: string;
+  title: string;
+  items: SidebarNavEntry[];
+}
+
+const SIDEBAR_CATEGORIES: SidebarCategory[] = [
+  {
+    key: 'image-studio',
+    title: 'IMAGE STUDIO',
+    items: [
+      { id: 'image-converter', label: 'Image Converter', icon: ArrowLeftRight },
+      { id: 'image-compressor', label: 'Image Compressor', icon: Minimize2 },
+      { id: 'image-resizer', label: 'Image Resizer & Crop', icon: Crop },
+      { id: 'image-upscaler', label: 'Image Upscaler', icon: Sparkles },
+      { id: 'background-remover', label: 'Background Remover', icon: Wand2 },
+      { id: 'image', label: 'Image Cleaner', icon: FileImage, badge: 'Core' },
+    ],
+  },
+  {
+    key: 'video-studio',
+    title: 'VIDEO STUDIO',
+    items: [
+      { id: 'video-converter', label: 'Video Converter', icon: ArrowLeftRight },
+      { id: 'video-compressor', label: 'Video Compressor', icon: FileArchive },
+      { id: 'video-upscaler', label: 'Video Upscaler', icon: FileVideo },
+      { id: 'video-cutter', label: 'Video Cutter & Speed', icon: Scissors },
+      { id: 'video-merger', label: 'Video Merger', icon: Layers },
+      { id: 'video-to-gif', label: 'Video to GIF', icon: Film },
+      { id: 'video', label: 'Video Cleaner', icon: FileVideo, badge: 'Core' },
+    ],
+  },
+  {
+    key: 'audio-studio',
+    title: 'AUDIO STUDIO',
+    items: [
+      { id: 'audio-converter', label: 'Audio Converter & Trim', icon: ArrowLeftRight },
+      { id: 'audio-compressor', label: 'Audio Compressor', icon: Minimize2 },
+      { id: 'video-to-mp3', label: 'Audio Extractor', icon: Music },
+      { id: 'speech-to-text', label: 'Speech to Text', icon: Mic },
+    ],
+  },
+  {
+    key: 'ai-lab',
+    title: 'AI LAB',
+    items: [
+      { id: 'ai-image-enhancer', label: 'AI Image Enhancer', icon: Sparkles },
+      { id: 'background-remover', label: 'Background Removal', icon: Wand2 },
+      { id: 'object-cleanup', label: 'AI Object Cleanup', icon: Wand2 },
+      { id: 'ocr', label: 'OCR Text Extraction', icon: ScanText },
+      { id: 'ai-lab', label: 'Depth & Segmentation', icon: Mountain },
+    ],
+  },
+  {
+    key: 'tools',
+    title: 'TOOLS & BATCH',
+    items: [
+      { id: 'format-converter', label: 'Format Converter', icon: Wand2, badge: 'All' },
+      { id: 'pdf-tools', label: 'PDF Tools', icon: FileText },
+      { id: 'upscale-compress', label: 'Upscale + Compress', icon: Sparkles },
+      { id: 'batch-processor', label: 'Batch Processor', icon: Layers },
+      { id: 'batch', label: 'Batch Cleanup', icon: Layers },
+      { id: 'metadata-viewer', label: 'Metadata Viewer', icon: Eye },
+      { id: 'settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 
 interface FooterSocialLink {
@@ -204,10 +341,12 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
     return 'home';
   });
   const [mountedStudios, setMountedStudios] = React.useState<Record<string, boolean>>(() => {
-    const startId = initialRoute ?? (typeof window !== 'undefined' ? pathToRouteId(window.location.pathname) : 'home');
+    const startId =
+      initialRoute ?? (typeof window !== 'undefined' ? pathToRouteId(window.location.pathname) : 'home');
     return STUDIO_MOUNTABLE_IDS.has(startId) ? { [startId]: true } : {};
   });
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [collapsedGroups, setCollapsedGroups] = React.useState<Record<string, boolean>>({});
 
   const [preferences, setPreferences] =
     React.useState<LumaMendPreferences>(DEFAULT_PREFERENCES);
@@ -302,118 +441,117 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
     navigateTo('batch');
   };
 
+  const toggleGroup = (key: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* Brand Header */}
         <div className="flex items-center gap-3 px-2 pt-1">
           <img
             src="/lumamend-mark.svg"
-            alt="LUMAMEND logo"
+            alt="LUMAMEND STUDIO logo"
             className="h-9 w-9 rounded-xl shadow-[0_0_20px_-6px_rgba(139,92,246,0.7)]"
           />
-          <div>
-            <span className="block text-base font-bold tracking-wider text-[#F8F8FC]">
-              LUMAMEND
+          <div className="min-w-0">
+            <span className="block text-sm font-bold tracking-wider text-[#F8F8FC] truncate">
+              LUMAMEND STUDIO
             </span>
-            <span className="block text-[11px] text-[#9999AA]">
-              Clean Frames. Preserve the Original.
+            <span className="block text-[10px] text-[#9999AA] truncate">
+              Everything Your Media Needs.
             </span>
           </div>
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Main Navigation" className="space-y-4">
-          <div className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = activePage === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    navigateTo(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={cn(
-                    'flex min-h-[44px] lg:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-all cursor-pointer',
-                    isActive
-                      ? 'bg-gradient-to-r from-[#8B5CF6]/20 to-[#6D7CFF]/10 text-[#F8F8FC] border border-[#8B5CF6]/40 shadow-[0_0_20px_-10px_rgba(139,92,246,0.75)]'
-                      : 'text-[#9999AA] border border-transparent hover:bg-[#191924]/70 hover:text-[#F8F8FC]'
-                  )}
-                >
-                  <span className="flex items-center gap-3">
-                    <Icon
-                      className={cn(
-                        'h-4 w-4',
-                        isActive ? 'text-[#8B5CF6]' : 'text-[#9999AA]'
-                      )}
-                    />
-                    {item.label}
-                  </span>
-                  {item.badge && (
-                    <Badge variant="blue" className="px-1.5 py-0 text-[10px]">
-                      {item.badge}
-                    </Badge>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        <nav aria-label="Main Navigation" className="space-y-3">
+          <button
+            type="button"
+            onClick={() => {
+              navigateTo('home');
+              setMobileMenuOpen(false);
+            }}
+            className={cn(
+              'flex min-h-[44px] lg:min-h-0 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all cursor-pointer',
+              activePage === 'home'
+                ? 'bg-gradient-to-r from-[#8B5CF6]/20 to-[#6D7CFF]/10 text-[#F8F8FC] border border-[#8B5CF6]/40 shadow-[0_0_20px_-10px_rgba(139,92,246,0.75)]'
+                : 'text-[#9999AA] border border-transparent hover:bg-[#191924]/70 hover:text-[#F8F8FC]'
+            )}
+          >
+            <Home className={cn('h-4 w-4', activePage === 'home' ? 'text-[#8B5CF6]' : 'text-[#9999AA]')} />
+            Home
+          </button>
 
-          <div className="space-y-1 border-t border-[#292938]/70 pt-3">
-            <span className="block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9999AA]">
-              MEDIA ENHANCEMENT
-            </span>
-            {MEDIA_ENHANCEMENT_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = activePage === item.id;
-              return (
+          {SIDEBAR_CATEGORIES.map((cat) => {
+            const isCollapsed = Boolean(collapsedGroups[cat.key]);
+            return (
+              <div key={cat.key} className="space-y-1 border-t border-[#292938]/70 pt-2.5">
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={() => {
-                    navigateTo(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={cn(
-                    'flex min-h-[44px] lg:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-all cursor-pointer',
-                    isActive
-                      ? 'bg-gradient-to-r from-[#8B5CF6]/20 to-[#6D7CFF]/10 text-[#F8F8FC] border border-[#8B5CF6]/40 shadow-[0_0_20px_-10px_rgba(139,92,246,0.75)]'
-                      : 'text-[#9999AA] border border-transparent hover:bg-[#191924]/70 hover:text-[#F8F8FC]'
-                  )}
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleGroup(cat.key)}
+                  className="flex min-h-[36px] lg:min-h-0 w-full items-center justify-between px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9999AA] hover:text-[#F8F8FC] cursor-pointer"
                 >
-                  <span className="flex items-center gap-3">
-                    <Icon
-                      className={cn(
-                        'h-4 w-4',
-                        isActive ? 'text-[#8B5CF6]' : 'text-[#9999AA]'
-                      )}
-                    />
-                    {item.label}
-                  </span>
-                  {item.badge && (
-                    <Badge variant="default" className="px-1.5 py-0 text-[10px]">
-                      {item.badge}
-                    </Badge>
+                  <span>{cat.title}</span>
+                  {isCollapsed ? (
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
                   )}
                 </button>
-              );
-            })}
-          </div>
+                {!isCollapsed &&
+                  cat.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activePage === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          navigateTo(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={cn(
+                          'flex min-h-[44px] lg:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-all cursor-pointer',
+                          isActive
+                            ? 'bg-gradient-to-r from-[#8B5CF6]/20 to-[#6D7CFF]/10 text-[#F8F8FC] border border-[#8B5CF6]/40 shadow-[0_0_20px_-10px_rgba(139,92,246,0.75)]'
+                            : 'text-[#9999AA] border border-transparent hover:bg-[#191924]/70 hover:text-[#F8F8FC]'
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={cn(
+                              'h-4 w-4 shrink-0',
+                              isActive ? 'text-[#8B5CF6]' : 'text-[#9999AA]'
+                            )}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.badge && (
+                          <Badge variant="default" className="px-1.5 py-0 text-[10px] shrink-0">
+                            {item.badge}
+                          </Badge>
+                        )}
+                      </button>
+                    );
+                  })}
+              </div>
+            );
+          })}
         </nav>
       </div>
 
       {/* Privacy & Free Policy Pill */}
-      <div className="space-y-3">
+      <div className="space-y-3 pt-4">
         <div className="rounded-2xl border border-[#292938] bg-[#0d0d14] p-3.5 text-xs space-y-1.5">
           <div className="flex items-center gap-1.5 font-medium text-[#F8F8FC]">
             <Lock className="h-3.5 w-3.5 text-emerald-400" />
             Local Browser Engine
           </div>
           <p className="text-[11px] leading-relaxed text-[#9999AA]">
-            Zero server uploads. No accounts, credits, or subscriptions. Hardware-accelerated via WebCodecs &amp; Canvas.
+            Zero server uploads. No accounts, credits, or subscriptions. Powered by WebCodecs, WebGPU &amp; ONNX.
           </p>
         </div>
       </div>
@@ -428,8 +566,8 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
         {/* Mobile Header */}
         <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-[#292938] bg-[#12121A]/95 px-3 py-2.5 backdrop-blur lg:hidden">
           <div className="flex items-center gap-2 min-w-0">
-            <img src="/lumamend-mark.svg" alt="LUMAMEND" className="h-7 w-7 shrink-0 rounded-lg" />
-            <span className="text-sm font-bold tracking-wider truncate">LUMAMEND</span>
+            <img src="/lumamend-mark.svg" alt="LUMAMEND STUDIO" className="h-7 w-7 shrink-0 rounded-lg" />
+            <span className="text-sm font-bold tracking-wider truncate">LUMAMEND STUDIO</span>
             <Badge variant="default" className="hidden sm:inline-flex text-[10px] truncate max-w-[140px]">
               {ROUTE_MAP[activePage]?.navLabel}
             </Badge>
@@ -480,6 +618,24 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
               <PublicContentView routeId={activePage} onNavigate={navigateTo} />
             )}
 
+            {isSsr && activePage !== 'home' && !isPublicDocRoute(activePage) && (
+              <article className="space-y-4 rounded-3xl border border-[#292938] bg-[#12121A]/90 p-7 sm:p-10">
+                <nav aria-label="Breadcrumb" className="text-xs text-[#9999AA]">
+                  <a href="/" className="hover:underline">Home</a> /{' '}
+                  <span>{ROUTE_MAP[activePage]?.navLabel}</span>
+                </nav>
+                <h1 className="text-3xl font-bold tracking-tight text-[#F8F8FC]">
+                  {ROUTE_MAP[activePage]?.navLabel}
+                </h1>
+                <p className="max-w-2xl text-base text-[#9999AA]">
+                  {ROUTE_MAP[activePage]?.description}
+                </p>
+                <p className="text-xs text-emerald-400">
+                  100% browser-based processing in LumaMend Studio — free with zero uploads or accounts.
+                </p>
+              </article>
+            )}
+
             {!isSsr && hasMountedStudio && (
               <React.Suspense
                 fallback={
@@ -518,6 +674,12 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                       onConsumePendingFiles={() => setPendingBatch([])}
                       onJobCompleted={handleJobCompleted}
                     />
+                  </div>
+                )}
+
+                {mountedStudios['batch-processor'] && (
+                  <div className={activePage === 'batch-processor' ? 'block' : 'hidden'}>
+                    <LazyUniversalBatchView />
                   </div>
                 )}
 
@@ -560,6 +722,114 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                     <LazyUpscaleCompressView />
                   </div>
                 )}
+
+                {mountedStudios['format-converter'] && (
+                  <div className={activePage === 'format-converter' ? 'block' : 'hidden'}>
+                    <LazyFormatConverterView />
+                  </div>
+                )}
+
+                {mountedStudios['image-converter'] && (
+                  <div className={activePage === 'image-converter' ? 'block' : 'hidden'}>
+                    <LazyImageConverterView />
+                  </div>
+                )}
+
+                {mountedStudios['image-resizer'] && (
+                  <div className={activePage === 'image-resizer' ? 'block' : 'hidden'}>
+                    <LazyImageResizerView />
+                  </div>
+                )}
+
+                {mountedStudios['video-converter'] && (
+                  <div className={activePage === 'video-converter' ? 'block' : 'hidden'}>
+                    <LazyVideoConverterView />
+                  </div>
+                )}
+
+                {mountedStudios['video-cutter'] && (
+                  <div className={activePage === 'video-cutter' ? 'block' : 'hidden'}>
+                    <LazyVideoCutterView />
+                  </div>
+                )}
+
+                {mountedStudios['video-merger'] && (
+                  <div className={activePage === 'video-merger' ? 'block' : 'hidden'}>
+                    <LazyVideoMergerView />
+                  </div>
+                )}
+
+                {mountedStudios['video-to-gif'] && (
+                  <div className={activePage === 'video-to-gif' ? 'block' : 'hidden'}>
+                    <LazyVideoToGifView />
+                  </div>
+                )}
+
+                {mountedStudios['video-to-mp3'] && (
+                  <div className={activePage === 'video-to-mp3' ? 'block' : 'hidden'}>
+                    <LazyAudioExtractorView />
+                  </div>
+                )}
+
+                {mountedStudios['metadata-viewer'] && (
+                  <div className={activePage === 'metadata-viewer' ? 'block' : 'hidden'}>
+                    <LazyMetadataViewerView />
+                  </div>
+                )}
+
+                {mountedStudios['background-remover'] && (
+                  <div className={activePage === 'background-remover' ? 'block' : 'hidden'}>
+                    <LazyBackgroundRemoverView />
+                  </div>
+                )}
+
+                {mountedStudios['ai-image-enhancer'] && (
+                  <div className={activePage === 'ai-image-enhancer' ? 'block' : 'hidden'}>
+                    <LazyAiImageEnhancerView />
+                  </div>
+                )}
+
+                {mountedStudios['object-cleanup'] && (
+                  <div className={activePage === 'object-cleanup' ? 'block' : 'hidden'}>
+                    <LazyObjectCleanupView />
+                  </div>
+                )}
+
+                {mountedStudios.ocr && (
+                  <div className={activePage === 'ocr' ? 'block' : 'hidden'}>
+                    <LazyOcrExtractorView />
+                  </div>
+                )}
+
+                {mountedStudios['ai-lab'] && (
+                  <div className={activePage === 'ai-lab' ? 'block' : 'hidden'}>
+                    <LazyAiVisionLabView />
+                  </div>
+                )}
+
+                {mountedStudios['audio-converter'] && (
+                  <div className={activePage === 'audio-converter' ? 'block' : 'hidden'}>
+                    <LazyAudioConverterView />
+                  </div>
+                )}
+
+                {mountedStudios['audio-compressor'] && (
+                  <div className={activePage === 'audio-compressor' ? 'block' : 'hidden'}>
+                    <LazyAudioCompressorView />
+                  </div>
+                )}
+
+                {mountedStudios['speech-to-text'] && (
+                  <div className={activePage === 'speech-to-text' ? 'block' : 'hidden'}>
+                    <LazySpeechToTextView />
+                  </div>
+                )}
+
+                {mountedStudios['pdf-tools'] && (
+                  <div className={activePage === 'pdf-tools' ? 'block' : 'hidden'}>
+                    <LazyPdfToolsView />
+                  </div>
+                )}
               </React.Suspense>
             )}
           </main>
@@ -588,9 +858,9 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-0.5 min-w-0">
                   <p className="font-medium text-[#F8F8FC]">
-                    © 2026 LUMAMEND. All Rights Reserved.
+                    © 2026 LumaMend Studio. Built by Muhammed Ashad K.
                   </p>
-                  <p>Created &amp; Developed by Muhammed Ashad K.</p>
+                  <p>All-in-One Free Online Media Toolkit.</p>
                   <p className="text-[11px] text-[#9999AA]/80">
                     Independent software. Not affiliated with or endorsed by Google.
                   </p>
@@ -622,7 +892,7 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
             {(
               [
                 { id: 'home', label: 'Home', icon: Home },
-                { id: 'video-upscaler', label: 'AI Video', icon: FileVideo },
+                { id: 'format-converter', label: 'Convert', icon: ArrowLeftRight },
                 { id: 'image', label: 'Clean', icon: Sparkles },
               ] as const
             ).map((tab) => {
