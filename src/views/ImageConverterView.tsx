@@ -9,6 +9,7 @@ import {
   Info,
   Loader2,
   Pipette,
+  RotateCcw,
   Shield,
   Trash2,
 } from 'lucide-react';
@@ -160,6 +161,25 @@ export function ImageConverterView() {
             >
               {isZipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4 text-[#8B5CF6]" />}
               Download ZIP
+            </Button>
+          )}
+          {items.length > 0 && !isBusy && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                for (const it of items) URL.revokeObjectURL(it.originalUrl);
+                for (const r of Object.values(results)) URL.revokeObjectURL(r.previewUrl);
+                setItems([]);
+                setResults({});
+                setActiveIdx(0);
+                setPickedColor(null);
+                setErrorMsg(null);
+              }}
+              className="min-h-[44px]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset
             </Button>
           )}
         </div>

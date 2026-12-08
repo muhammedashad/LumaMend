@@ -180,11 +180,14 @@ export function BatchCleanupView({
             progressLabel: 'Reconstructing lossless pixels...',
           });
 
-          if (detection.status === 'unsupported-or-not-found') {
+          if (detection.status !== 'detected-validated') {
             updateJob(job.id, {
               status: 'unsupported',
               progress: 0,
-              progressLabel: 'No supported watermark detected',
+              progressLabel:
+                detection.status === 'uncertain-calibration-recommended'
+                  ? 'Low confidence — use Image Cleaner manual mask review'
+                  : 'No supported watermark detected',
               error: detection.reason,
             });
             return;
@@ -259,11 +262,14 @@ export function BatchCleanupView({
           progressLabel: 'Building WebCodecs stream plan...',
         });
 
-        if (detection.status === 'unsupported-or-not-found') {
+        if (detection.status !== 'detected-validated') {
           updateJob(job.id, {
             status: 'unsupported',
             progress: 0,
-            progressLabel: 'No supported watermark detected',
+            progressLabel:
+              detection.status === 'uncertain-calibration-recommended'
+                ? 'Low confidence — use Video Cleaner manual override'
+                : 'No supported watermark detected',
             error: detection.reason,
           });
           return;

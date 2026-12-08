@@ -5,7 +5,9 @@ import {
   FileAudio,
   Loader2,
   Music,
+  RotateCcw,
 } from 'lucide-react';
+import { getSupportedTargetFormats } from '@/engine/formatMatrix';
 import {
   extractOrConvertAudio,
   inspectAudioSource,
@@ -37,6 +39,27 @@ export function AudioExtractorView() {
   const [progressLabel, setProgressLabel] = React.useState('');
   const [result, setResult] = React.useState<ProcessedAudioResult | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [audioSupport, setAudioSupport] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    void getSupportedTargetFormats().then((map) => {
+      const rec: Record<string, boolean> = {};
+      for (const opt of map.audio) {
+        rec[opt.id.replace('audio-', '')] = opt.supported;
+      }
+      setAudioSupport(rec);
+    });
+  }, []);
+
+  const handleReset = () => {
+    if (result?.url) URL.revokeObjectURL(result.url);
+    setFile(null);
+    setInfo(null);
+    setResult(null);
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressLabel('');
+  };
 
   React.useEffect(() => {
     return () => {
@@ -99,15 +122,23 @@ export function AudioExtractorView() {
             Extract crisp MP3, WAV, M4A (AAC), OGG, or FLAC tracks from any video or audio file in your browser.
           </p>
         </div>
-        <Button
-          type="button"
-          disabled={!info || isBusy}
-          onClick={handleExtract}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Music className="h-4 w-4" />}
-          Extract / Convert Audio
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {file && !isBusy && (
+            <Button type="button" variant="outline" onClick={handleReset} className="min-h-[44px]">
+              <RotateCcw className="h-4 w-4" />
+              Reset
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={!info || isBusy}
+            onClick={handleExtract}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Music className="h-4 w-4" />}
+            Extract / Convert Audio
+          </Button>
+        </div>
       </div>
 
       <Dropzone
@@ -179,21 +210,31 @@ export function AudioExtractorView() {
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
                 <div className="grid grid-cols-2 gap-2">
-                  {AUDIO_FORMATS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setTargetFormat(f.id)}
-                      className={`min-h-[44px] rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer ${
-                        targetFormat === f.id
-                          ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[#F8F8FC]'
-                          : 'border-[#292938] bg-[#0e0e15] text-[#9999AA] hover:text-[#F8F8FC]'
-                      }`}
-                    >
-                      <span className="block font-semibold">{f.label}</span>
-                      <span className="block text-[10px] opacity-80">{f.hint}</span>
-                    </button>
-                  ))}
+                  {AUDIO_FORMATS.map((f) => {
+                    const isSupported = audioSupport[f.id] !== false;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        disabled={!isSupported}
+                        onClick={() => isSupported && setTargetFormat(f.id)}
+                        className={`min-h-[44px] rounded-xl border px-3 py-2 text-left transition-colors ${
+                          !isSupported
+                            ? 'cursor-not-allowed opacity-45 border-[#292938] bg-[#0a0a0f] text-[#9999AA]'
+                            : targetFormat === f.id
+                              ? 'cursor-pointer border-[#8B5CF6] bg-[#8B5CF6]/15 text-[#F8F8FC]'
+                              : 'cursor-pointer border-[#292938] bg-[#0e0e15] text-[#9999AA] hover:text-[#F8F8FC]'
+                        }`}
+                      >
+                        <span className="block font-semibold">
+                          {f.label} {!isSupported ? '(Unsupported)' : ''}
+                        </span>
+                        <span className="block text-[10px] opacity-80">
+                          {isSupported ? f.hint : 'Browser encoder unavailable'}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {targetFormat !== 'wav' && targetFormat !== 'flac' && (

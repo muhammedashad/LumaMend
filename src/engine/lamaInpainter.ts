@@ -151,3 +151,20 @@ export async function runLamaInpaintContextPatch(
     );
   });
 }
+
+export function cancelLamaInpaint(): void {
+  if (workerInstance) {
+    workerInstance.terminate();
+    workerInstance = null;
+  }
+  for (const [, p] of pendingJobs) {
+    p.reject(new Error('Task cancelled by user.'));
+  }
+  pendingJobs.clear();
+  notifyStatus({
+    ...latestStatus,
+    stage: 'initializing',
+    progressPct: 0,
+    message: 'Inpainting task cancelled.',
+  });
+}

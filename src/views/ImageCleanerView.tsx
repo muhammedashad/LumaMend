@@ -28,6 +28,7 @@ import type {
   ManualBrushMaskData,
   WatermarkCalibration,
   WatermarkDetectionResult,
+  WatermarkVariantId,
 } from '@/engine/types';
 import type { LumaMendPreferences, RecentJobEntry } from '@/lib/storage';
 import { createSyntheticWatermarkedImageFile } from '@/lib/sampleGenerator';
@@ -63,6 +64,8 @@ interface ImageCleanerViewProps {
   pendingFiles: File[];
   onConsumePendingFiles: () => void;
   onJobCompleted: (entry: RecentJobEntry) => void;
+  defaultVariantOverride?: WatermarkVariantId;
+  customHeading?: { title: string; subtitle: string };
 }
 
 export function ImageCleanerView({
@@ -70,7 +73,10 @@ export function ImageCleanerView({
   pendingFiles,
   onConsumePendingFiles,
   onJobCompleted,
+  defaultVariantOverride,
+  customHeading,
 }: ImageCleanerViewProps) {
+  const preferredVariant = defaultVariantOverride ?? preferences.defaultVariant;
   const [items, setItems] = React.useState<ImageWorkspaceItem[]>([]);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -124,10 +130,10 @@ export function ImageCleanerView({
         }
         try {
           const decoded = await decodeImageFile(file);
-          const detection = analyzeImageWatermark(decoded, preferences.defaultVariant);
+          const detection = analyzeImageWatermark(decoded, preferredVariant);
           const detectedCorner = detection.candidates[0]?.corner ?? 'bottom-right';
           const calibration: WatermarkCalibration = {
-            variantId: preferences.defaultVariant,
+            variantId: preferredVariant,
             anchor: detectedCorner,
             offsetX: 0,
             offsetY: 0,
@@ -141,6 +147,7 @@ export function ImageCleanerView({
             textureMatching: preferences.defaultTextureMatching,
             maskExpansion: preferences.defaultMaskExpansion,
             backgroundType: preferences.defaultBackgroundType,
+            showMaskOverlay: detection.status !== 'detected-validated',
           };
           newItems.push({
             id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -166,7 +173,7 @@ export function ImageCleanerView({
       }
       setIsValidatingFiles(false);
     },
-    [preferences]
+    [preferences, preferredVariant]
   );
 
   React.useEffect(() => {
@@ -446,7 +453,21 @@ export function ImageCleanerView({
   const displayedMaskOverlayUrl =
     activeItem && activeItem.calibration.showMaskOverlay ? maskOverlayUrl : null;
 
+  const isSafeToProcess = (item: ImageWorkspaceItem): boolean =>
+    item.detection.status === 'detected-validated' ||
+    Boolean(item.calibration.forceApply) ||
+    item.calibration.anchor === 'custom' ||
+    Boolean(item.calibration.manualBrushMask?.addMask.some((v) => v > 0));
+
   const handleProcessOne = async (item: ImageWorkspaceItem) => {
+    if (!isSafeToProcess(item)) {
+      updateItem(item.id, {
+        status: 'error',
+        error:
+          'Auto-erasure paused for low confidence. Enable Force Calibrated Apply, paint the mask manually, or select Custom Position.',
+      });
+      return;
+    }
     if (item.result?.url) {
       URL.revokeObjectURL(item.result.url);
     }
@@ -532,7 +553,9 @@ export function ImageCleanerView({
   };
 
   const handleLoadSample = async () => {
-    const sample = await createSyntheticWatermarkedImageFile('flow-omni-sparkle-48');
+    const sampleVariant =
+      preferredVariant === 'gemini-sparkle' ? 'gemini-sparkle' : 'flow-omni-sparkle-48';
+    const sample = await createSyntheticWatermarkedImageFile(sampleVariant);
     await addFiles([sample]);
   };
 
@@ -563,10 +586,11 @@ export function ImageCleanerView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
-            Image Cleaner
+            {customHeading?.title ?? 'Image Cleaner'}
           </h1>
           <p className="text-sm text-[#9999AA]">
-            Lossless reverse-alpha reconstruction for Flow Omni &amp; Omni Flash images. Pixels outside the watermark region remain 100% bit-exact.
+            {customHeading?.subtitle ??
+              'Lossless reverse-alpha reconstruction for Flow Omni, Omni Flash & Gemini sparkle images. Pixels outside the watermark region remain 100% bit-exact.'}
           </p>
         </div>
 
@@ -864,13 +888,27 @@ export function ImageCleanerView({
                   </div>
                 )}
 
+                {!isSafeToProcess(activeItem) && (
+                  <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                    Low detection confidence: auto-erasure is paused so image details are not modified blindly. Inspect the highlighted mask, paint manually with Brush, set Custom Position, or enable <strong>Force Calibrated Apply</strong>.
+                  </p>
+                )}
+
+                {activeItem.decoded.colorMetadata.c2paPresent && (
+                  <p className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-200">
+                    {activeItem.decoded.colorMetadata.c2paNote ??
+                      'C2PA Content Credentials detected in container metadata (not forged or fabricated).'}
+                  </p>
+                )}
+
                 <Button
                   type="button"
                   size="lg"
                   className="w-full"
                   disabled={
                     activeItem.status === 'processing' ||
-                    activeItem.status === 'finalizing'
+                    activeItem.status === 'finalizing' ||
+                    !isSafeToProcess(activeItem)
                   }
                   onClick={() => handleProcessOne(activeItem)}
                 >
@@ -911,10 +949,15 @@ export function ImageCleanerView({
                   </Button>
                 )}
 
-                <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-[#9999AA]">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[11px] text-[#9999AA]">
                   <Badge variant="secondary" className="text-[10px]">
-                    SynthID Provenance Untouched
+                    SynthID Signal Untouched
                   </Badge>
+                  {activeItem.decoded.colorMetadata.c2paPresent && (
+                    <Badge variant="blue" className="text-[10px]">
+                      C2PA Detected
+                    </Badge>
+                  )}
                 </div>
               </CardContent>
             </Card>

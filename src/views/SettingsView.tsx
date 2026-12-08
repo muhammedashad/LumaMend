@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { canEncodeVideo } from 'mediabunny';
 import { THIRD_PARTY_LICENSES } from '@/engine/modelLicenses';
-import { PROFILE_LIST } from '@/engine/profiles';
+import { PROFILE_LIST, WATERMARK_REGISTRY_LIST } from '@/engine/profiles';
 import type { ImageExportFormat } from '@/engine/imagePipeline';
 import type {
   BackgroundSurfaceType,
@@ -638,6 +638,44 @@ export function SettingsView({
                     <Badge variant="success">{entry.license}</Badge>
                   </td>
                   <td className="py-2 text-[#9999AA]">{entry.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+      {/* Central Watermark Registry & Provenance Guardrails */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShieldCheck className="h-4 w-4 text-[#8B5CF6]" />
+            Watermark Detection Registry &amp; Safety Policies
+          </CardTitle>
+          <CardDescription>
+            Dedicated geometric and alpha-matte profiles for visible marks. Low-confidence images pause auto-erasure for manual mask confirmation; SynthID and C2PA provenance metadata are never stripped or forged.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#292938] text-[#9999AA]">
+                <th className="py-2 pr-3 font-medium">Profile</th>
+                <th className="py-2 pr-3 font-medium">Placement</th>
+                <th className="py-2 pr-3 font-medium">Detection Method</th>
+                <th className="py-2 font-medium">Low-Confidence Guard</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#292938]/60">
+              {WATERMARK_REGISTRY_LIST.map((item) => (
+                <tr key={item.profileId}>
+                  <td className="py-2 pr-3 font-medium text-[#F8F8FC]">{item.profileName}</td>
+                  <td className="py-2 pr-3 text-[#9999AA]">
+                    {item.supportedMedia} ({item.expectedSizeRange})
+                  </td>
+                  <td className="py-2 pr-3 text-[#9999AA]">{item.detectionMethod}</td>
+                  <td className="py-2">
+                    <Badge variant="secondary">{item.confidenceThreshold.toFixed(2)} min</Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>

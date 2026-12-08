@@ -6,7 +6,9 @@ import {
   FileText,
   Info,
   Loader2,
+  RotateCcw,
   ScanText,
+  Square,
 } from 'lucide-react';
 import { AI_MODEL_PROFILES } from '@/engine/modelLicenses';
 import { runLocalOcr, type LocalOcrResult } from '@/engine/aiLabEngine';
@@ -39,12 +41,27 @@ export function OcrExtractorView() {
   const [editedText, setEditedText] = React.useState('');
   const [copied, setCopied] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const abortCtrlRef = React.useRef<AbortController | null>(null);
 
   React.useEffect(() => {
     return () => {
+      abortCtrlRef.current?.abort();
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
+
+  const handleReset = () => {
+    abortCtrlRef.current?.abort();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFile(null);
+    setPreviewUrl(null);
+    setDims('');
+    setOcrResult(null);
+    setEditedText('');
+    setErrorMsg(null);
+    setProgressPct(0);
+    setStatusLabel('');
+  };
 
   const handleFile = async (files: File[]) => {
     const f = files[0];
@@ -66,16 +83,23 @@ export function OcrExtractorView() {
 
   const handleRunOcr = async () => {
     if (!file || isBusy) return;
+    const ctrl = new AbortController();
+    abortCtrlRef.current = ctrl;
     setIsBusy(true);
     setErrorMsg(null);
     setProgressPct(5);
     setStatusLabel('Loading Tesseract LSTM OCR engine...');
 
     try {
-      const res = await runLocalOcr(file, language, (pct, msg) => {
-        setProgressPct(pct);
-        setStatusLabel(msg);
-      });
+      const res = await runLocalOcr(
+        file,
+        language,
+        (pct, msg) => {
+          setProgressPct(pct);
+          setStatusLabel(msg);
+        },
+        ctrl.signal
+      );
       setOcrResult(res);
       setEditedText(res.text);
     } catch (err) {
@@ -85,6 +109,7 @@ export function OcrExtractorView() {
           : 'OCR engine failed. Check network access for initial language data download.'
       );
     } finally {
+      abortCtrlRef.current = null;
       setIsBusy(false);
     }
   };
@@ -110,15 +135,40 @@ export function OcrExtractorView() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          disabled={!file || isBusy}
-          onClick={handleRunOcr}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanText className="h-4 w-4" />}
-          Extract Text (OCR)
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isBusy ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => abortCtrlRef.current?.abort()}
+              className="min-h-[44px]"
+            >
+              <Square className="h-4 w-4" />
+              Cancel
+            </Button>
+          ) : (
+            file && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="min-h-[44px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset
+              </Button>
+            )
+          )}
+          <Button
+            type="button"
+            disabled={!file || isBusy}
+            onClick={handleRunOcr}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanText className="h-4 w-4" />}
+            Extract Text (OCR)
+          </Button>
+        </div>
       </div>
 
       <Dropzone

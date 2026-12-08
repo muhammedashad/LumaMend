@@ -6,10 +6,16 @@ import {
   Info,
   Loader2,
   Mic,
+  RotateCcw,
+  Square,
 } from 'lucide-react';
 import { AI_MODEL_PROFILES } from '@/engine/modelLicenses';
 import { decodeMediaToMono16kPcm } from '@/engine/audioStudioEngine';
-import { runLocalWhisperAsr, type WhisperTranscriptionResult } from '@/engine/aiLabEngine';
+import {
+  cancelActiveAiJobs,
+  runLocalWhisperAsr,
+  type WhisperTranscriptionResult,
+} from '@/engine/aiLabEngine';
 import { Dropzone } from '@/components/studio/Dropzone';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -59,6 +65,15 @@ export function SpeechToTextView() {
     window.setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleReset = () => {
+    setFile(null);
+    setTranscript(null);
+    setEditedText('');
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressMsg('');
+  };
+
   const profile = AI_MODEL_PROFILES.find((p) => p.id === 'whisper-tiny-en');
 
   return (
@@ -73,15 +88,40 @@ export function SpeechToTextView() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          disabled={!file || isBusy}
-          onClick={handleTranscribe}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />}
-          Transcribe Audio
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isBusy ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => cancelActiveAiJobs()}
+              className="min-h-[44px]"
+            >
+              <Square className="h-4 w-4" />
+              Cancel
+            </Button>
+          ) : (
+            file && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="min-h-[44px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset
+              </Button>
+            )
+          )}
+          <Button
+            type="button"
+            disabled={!file || isBusy}
+            onClick={handleTranscribe}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />}
+            Transcribe Audio
+          </Button>
+        </div>
       </div>
 
       <Dropzone

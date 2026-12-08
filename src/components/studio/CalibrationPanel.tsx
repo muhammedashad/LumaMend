@@ -10,7 +10,7 @@ import {
   ShieldAlert,
   Sliders,
 } from 'lucide-react';
-import { PROFILE_LIST } from '@/engine/profiles';
+import { PROFILE_LIST, WATERMARK_REGISTRY } from '@/engine/profiles';
 import {
   isAiWorkerSupported,
   preloadLamaModel,
@@ -729,17 +729,53 @@ export function CalibrationPanel({
             </Select>
           </div>
 
-          {detection.status === 'unsupported-or-not-found' && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
-              <span className="text-amber-200">
-                Force Calibrated Apply (override auto-guard)
-              </span>
-              <Switch
-                checked={Boolean(calibration.forceApply)}
-                onCheckedChange={(checked) =>
-                  onCalibrationChange({ ...calibration, forceApply: checked })
-                }
-              />
+          {(() => {
+            const activeRegistryKey =
+              calibration.variantId === 'auto'
+                ? detection.selectedVariant
+                : calibration.variantId;
+            const registrySpec = WATERMARK_REGISTRY[activeRegistryKey];
+            if (!registrySpec) return null;
+            return (
+              <div className="rounded-lg border border-[#292938] bg-[#0d0d14] px-3 py-2 text-[11px] text-[#9999AA] space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-[#F8F8FC]">
+                    {registrySpec.profileName}
+                  </span>
+                  <span className="font-mono text-[10px] text-[#D8C7FF]">
+                    {registrySpec.supportedMedia} · {registrySpec.expectedSizeRange}
+                  </span>
+                </div>
+                <p className="text-[10px] text-[#9999AA]">
+                  Detector: {registrySpec.detectionMethod} · SynthID/C2PA: visible pixels only (invisible signals untouched).
+                </p>
+              </div>
+            );
+          })()}
+
+          {detection.status !== 'detected-validated' && (
+            <div className="space-y-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2.5 text-xs">
+              <div className="space-y-1 text-[11px] text-amber-200">
+                <p className="font-semibold text-amber-100">
+                  {detection.status === 'uncertain-calibration-recommended'
+                    ? `Uncertain Detection Guard (${Math.round(detection.confidence * 100)}% confidence)`
+                    : 'No High-Confidence Watermark Guard'}
+                </p>
+                <p className="text-amber-200/85">
+                  Auto-erasure is paused to avoid modifying genuine subject detail. Review the mask preview above, paint manually with the brush, switch Anchor to Custom Position, or enable override below.
+                </p>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-amber-500/20 pt-2">
+                <span className="text-amber-100">
+                  Force Calibrated Apply (override auto-guard)
+                </span>
+                <Switch
+                  checked={Boolean(calibration.forceApply)}
+                  onCheckedChange={(checked) =>
+                    onCalibrationChange({ ...calibration, forceApply: checked })
+                  }
+                />
+              </div>
             </div>
           )}
 

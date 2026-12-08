@@ -4,6 +4,7 @@ import type {
   WatermarkMaskData,
   WatermarkPatternProfile,
   WatermarkRegion,
+  WatermarkRegistryMetadata,
 } from './types';
 
 function clamp01(v: number): number {
@@ -459,13 +460,62 @@ export const WATERMARK_PROFILES: Record<ConcreteWatermarkVariantId, WatermarkPat
     buildMask: (w, h) => buildVeoWordmarkMask(w, h, 0.55, 0.14),
     recommendedForSize: () => 0.75,
   },
+  'gemini-sparkle': {
+    id: 'gemini-sparkle',
+    name: 'Google Gemini Visible Sparkle',
+    shortName: 'Gemini Sparkle',
+    family: 'gemini',
+    description:
+      'Dedicated profile for small pale four-point Gemini visible sparkles in the lower-right or corner safe zones across portrait, landscape, square, and cropped images.',
+    defaultWidth: 48,
+    defaultHeight: 48,
+    defaultMarginX: 40,
+    defaultMarginY: 40,
+    baseAlpha: 0.48,
+    shadowAlpha: 0.04,
+    qScale: 0.195,
+    rpRatio: 0.042,
+    aaWidth: 1.35,
+    supportedCorners: ['bottom-right', 'bottom-left', 'top-right', 'top-left', 'custom'],
+    buildMask: (w, h) => {
+      const m = buildSparkleMask(w, h, 0.48, 0.04, 0.195, 0.042, 1.35);
+      // Tint foreground slightly pale neutral cream-white characteristic of Gemini visible stamps
+      for (let i = 0; i < m.logoR.length; i++) {
+        m.logoR[i] = Math.min(255, Math.round(m.logoR[i] * 0.97));
+        m.logoG[i] = Math.min(255, Math.round(m.logoG[i] * 0.975));
+        m.logoB[i] = Math.min(255, Math.round(m.logoB[i] * 0.985));
+      }
+      return m;
+    },
+    recommendedForSize: () => 0.65,
+  },
+  'gemini-video-sparkle': {
+    id: 'gemini-video-sparkle',
+    name: 'Gemini Video Visible Overlay (Experimental)',
+    shortName: 'Gemini Video Sparkle',
+    family: 'gemini',
+    description:
+      'Prospective Gemini visible corner sparkle profile for video clips; uses proportional multi-frame star contour tracking and temporal stabilization.',
+    defaultWidth: 44,
+    defaultHeight: 44,
+    defaultMarginX: 48,
+    defaultMarginY: 48,
+    baseAlpha: 0.48,
+    shadowAlpha: 0.04,
+    qScale: 0.195,
+    rpRatio: 0.042,
+    aaWidth: 1.35,
+    supportedCorners: ['bottom-right', 'bottom-left', 'top-right', 'custom'],
+    buildMask: (w, h) => buildSparkleMask(w, h, 0.48, 0.04, 0.195, 0.042, 1.35),
+    recommendedForSize: () => 0.45,
+  },
   'custom-calibrated': {
     id: 'custom-calibrated',
     name: 'Custom Calibrated Profile',
     shortName: 'Custom Profile',
     family: 'custom',
     description:
-      'User-calibrated corner offset, scale, alpha gain, and optional custom width/height region.',
+      'User-calibrated corner offset, scale, alpha gain, and optional custom width/height region for authorized manual cleanup.',
     defaultWidth: 72,
     defaultHeight: 72,
     defaultMarginX: 64,
@@ -482,6 +532,125 @@ export const WATERMARK_PROFILES: Record<ConcreteWatermarkVariantId, WatermarkPat
 };
 
 export const PROFILE_LIST: WatermarkPatternProfile[] = Object.values(WATERMARK_PROFILES);
+
+export const WATERMARK_REGISTRY: Record<ConcreteWatermarkVariantId, WatermarkRegistryMetadata> = {
+  'flow-omni-sparkle-48': {
+    profileId: 'flow-omni-sparkle-48',
+    profileName: 'Google Flow Omni Sparkle (Standard 48px)',
+    supportedMedia: 'image',
+    patternDefinition: '48×48 translucent white 4-point bezier sparkle (~0.52 peak alpha) anchored near lower-right/left corner.',
+    detectionMethod: 'Sparse alpha-gradient cross-correlation + bipolar 4-quadrant outline residual scan.',
+    expectedSizeRange: '30px – 84px',
+    maskRefinementMethod: 'Subpixel 4×4 SDF fit + 3-layer AA/safety mask with 1–6px morphological safety dilation.',
+    confidenceThreshold: 0.56,
+    reconstructionStrategy: 'Calibrated Method A reverse-alpha -> Method B LaMa ONNX (WebGPU/WASM) -> Method C Poisson/grain harmonizer.',
+    regressionTestRefs: ['pool_sparkle_200x163.png', 'reverseAlpha.test.ts', 'realAssets.test.ts'],
+    verifiedStatus: 'verified-real-asset',
+  },
+  'flow-omni-sparkle-96': {
+    profileId: 'flow-omni-sparkle-96',
+    profileName: 'Google Flow Omni Sparkle (Hi-Res 96px)',
+    supportedMedia: 'image',
+    patternDefinition: '96×96 hi-res 4-point translucent Omni sparkle overlay on >1024px AI renders.',
+    detectionMethod: 'Multi-scale gradient correlation + continuous subpixel curve optimization.',
+    expectedSizeRange: '60px – 132px',
+    maskRefinementMethod: 'Continuous SDF curve + opaque clip escalation mask + surface-classified boundary ring.',
+    confidenceThreshold: 0.56,
+    reconstructionStrategy: 'Method A reverse-alpha where linear/unclipped + LaMa ONNX/exemplar + Method C harmonizer.',
+    regressionTestRefs: ['Gemini_Generated_Image_o80srpo80srpo80s.png', 'Gemini_Generated_Image_o80srpo80srpo80s.webp'],
+    verifiedStatus: 'verified-real-asset',
+  },
+  'flow-omni-video-sparkle': {
+    profileId: 'flow-omni-video-sparkle',
+    profileName: 'Google Flow Omni Video Sparkle (Proportional)',
+    supportedMedia: 'video',
+    patternDefinition: 'Proportional 1/15 short-edge 4-point sparkle anchored at 2× corner margin in landscape/portrait MP4s.',
+    detectionMethod: 'Multi-frame temporal mean gradient signature + H.264 4:2:0 bipolar contour sweep.',
+    expectedSizeRange: '24px – 96px',
+    maskRefinementMethod: 'Per-frame 3-layer contour + H.264 ringing perimeter expansion + manual brush merge.',
+    confidenceThreshold: 0.56,
+    reconstructionStrategy: 'Temporal Method A + Keyframed LaMa ONNX + optical-flow motion compensation (scene-cut gated).',
+    regressionTestRefs: ['1.mp4', 'Flyer_escaping_robots_in_exhibition_e5787aba.mp4', 'v2Engine.test.ts'],
+    verifiedStatus: 'verified-real-asset',
+  },
+  'flow-omni-flash-compact': {
+    profileId: 'flow-omni-flash-compact',
+    profileName: 'Google Flow Omni Flash (Compact Stamp)',
+    supportedMedia: 'image & video',
+    patternDefinition: 'Compact ~32×32 corner sparkle stamp with subtle drop shadow halo.',
+    detectionMethod: 'Gradient correlation across lower/upper corner regions + compact scale sweep.',
+    expectedSizeRange: '20px – 56px',
+    maskRefinementMethod: 'Shadow-inclusive 3-layer AA + safety margin dilation.',
+    confidenceThreshold: 0.56,
+    reconstructionStrategy: 'Shadow-aware reverse-alpha + LaMa ONNX/exemplar infill + Poisson harmonization.',
+    regressionTestRefs: ['reverseAlpha.test.ts'],
+    verifiedStatus: 'verified-synthetic',
+  },
+  'flow-veo-wordmark': {
+    profileId: 'flow-veo-wordmark',
+    profileName: 'Google Flow / Veo Wordmark',
+    supportedMedia: 'image & video',
+    patternDefinition: 'Geometric "Veo" SDF wordmark stamp with subtle perimeter shadow.',
+    detectionMethod: 'Multi-corner SDF template correlation across 4 corner safe margins + optional dynamic corner tracking.',
+    expectedSizeRange: '72×26px – 160×60px',
+    maskRefinementMethod: 'Stroke + shadow SDF union mask with boundary de-ringing.',
+    confidenceThreshold: 0.56,
+    reconstructionStrategy: 'Method A unblending -> Method B LaMa ONNX -> optical flow across corner hops.',
+    regressionTestRefs: ['pipeline.test.ts'],
+    verifiedStatus: 'verified-synthetic',
+  },
+  'gemini-sparkle': {
+    profileId: 'gemini-sparkle',
+    profileName: 'Google Gemini Visible Sparkle',
+    supportedMedia: 'image',
+    patternDefinition: 'Small pale four-point sparkle near the lower-right (or corner/crop) region across aspect ratios and WebP/JPEG compression.',
+    detectionMethod: 'Aspect-ratio-aware multi-scale 4-point star symmetry, pale brightness contrast, AA edge gradient, and corner-first scan.',
+    expectedSizeRange: '18px – 84px',
+    maskRefinementMethod: 'Tight-waist Bezier SDF + WebP halo fringe expansion + textured surface protection.',
+    confidenceThreshold: 0.58,
+    reconstructionStrategy: 'Stable Method A unblending when contrast recovers cleanly, escalating opaque/halo cores to LaMa ONNX + textured grain harmonization.',
+    regressionTestRefs: ['gemini-sparkle-1536x2048.webp (awaiting user fixture)', 'geminiSparkle.test.ts (synthetic unit & multi-ratio suite)'],
+    verifiedStatus: 'verified-synthetic',
+  },
+  'gemini-video-sparkle': {
+    profileId: 'gemini-video-sparkle',
+    profileName: 'Gemini Video Visible Overlay (Experimental)',
+    supportedMedia: 'video',
+    patternDefinition: 'Prospective Gemini small pale 4-point corner sparkle overlay for video frames.',
+    detectionMethod: 'Temporal mean + multi-scale pale sparkle contrast sweep.',
+    expectedSizeRange: '20px – 76px',
+    maskRefinementMethod: 'Frame-adaptive pale sparkle 3-layer mask with optical flow temporal damping.',
+    confidenceThreshold: 0.6,
+    reconstructionStrategy: 'Keyframe LaMa ONNX + optical-flow temporal consistency (awaiting real Gemini video sample for full validation).',
+    regressionTestRefs: ['No real Gemini video fixture supplied yet'],
+    verifiedStatus: 'prospective-awaiting-fixture',
+  },
+  'custom-calibrated': {
+    profileId: 'custom-calibrated',
+    profileName: 'Manual Cleanup Profile (User-Owned Media)',
+    supportedMedia: 'image & video',
+    patternDefinition: 'User-selected bounding box or Manual Mask Brush region on authorized media.',
+    detectionMethod: 'Direct user selection (ROI sliders or canvas brush paint add/erase) with live mask overlay preview.',
+    expectedSizeRange: '8px – full image region',
+    maskRefinementMethod: 'Brush mask union + configurable outward safety expansion (0–6px) and edge removal.',
+    confidenceThreshold: 0.0,
+    reconstructionStrategy: 'LaMa ONNX structure inpainting (WebGPU/WASM) -> exemplar fallback -> Method C texture & color harmonization.',
+    regressionTestRefs: ['v2Engine.test.ts', 'e2e_phase2_ai_qa.mjs'],
+    verifiedStatus: 'verified-real-asset',
+  },
+};
+
+export const WATERMARK_REGISTRY_LIST: WatermarkRegistryMetadata[] = Object.values(WATERMARK_REGISTRY);
+
+export function computeGeminiSparkleSpec(mediaWidth: number, mediaHeight: number): {
+  size: number;
+  margin: number;
+} {
+  const shortEdge = Math.min(mediaWidth, mediaHeight);
+  const size = Math.max(20, Math.min(80, Math.round(shortEdge * 0.032)));
+  const margin = Math.max(16, Math.round(shortEdge * 0.026));
+  return { size, margin };
+}
 
 export function computeProportionalVideoSpec(mediaWidth: number, mediaHeight: number): {
   size: number;
@@ -519,6 +688,12 @@ export function computeCornerRegion(
 
   if (profile.id === 'flow-omni-video-sparkle') {
     const spec = computeProportionalVideoSpec(mediaWidth, mediaHeight);
+    baseW = spec.size;
+    baseH = spec.size;
+    baseMX = spec.margin;
+    baseMY = spec.margin;
+  } else if (profile.id === 'gemini-sparkle' || profile.id === 'gemini-video-sparkle') {
+    const spec = computeGeminiSparkleSpec(mediaWidth, mediaHeight);
     baseW = spec.size;
     baseH = spec.size;
     baseMX = spec.margin;

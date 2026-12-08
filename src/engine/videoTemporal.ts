@@ -12,6 +12,7 @@ import {
 } from './harmonizer';
 import {
   fitContinuousSparkleParameters,
+  detectWatermark,
   reconstructRoiBufferInPlace,
   refineBoundaryContinuity,
   resolveMaskAndRegion,
@@ -705,16 +706,18 @@ export function createVideoTemporalProcessor(opts: VideoTemporalProcessorOptions
     async processFrame(input: VideoTemporalFrameInput): Promise<VideoTemporalFrameOutput> {
       const { frameIndex, readCropRgba, writeCropRgba, readFullFrameRgba } = input;
 
-      // Optional dynamic corner re-localization (e.g. Veo corner switches)
+      // Optional dynamic corner re-localization (e.g. Veo/Flow/Gemini corner switches)
       if (trackDynamicCorner && readFullFrameRgba && frameIndex % 24 === 0 && frameIndex > 0) {
         const fullRgba = readFullFrameRgba();
-        const frameDet = detectOutlineWatermark(fullRgba, mediaWidth, mediaHeight);
+        const frameDet =
+          detectOutlineWatermark(fullRgba, mediaWidth, mediaHeight) ??
+          detectWatermark(fullRgba, mediaWidth, mediaHeight, calibration.variantId);
         if (
           frameDet &&
           frameDet.status === 'detected-validated' &&
           frameDet.confidence >= 0.62 &&
-          frameDet.region.width === activeRegion.width &&
-          frameDet.region.height === activeRegion.height
+          Math.abs(frameDet.region.width - activeRegion.width) <= 8 &&
+          Math.abs(frameDet.region.height - activeRegion.height) <= 8
         ) {
           const nextKey = `${frameDet.region.x},${frameDet.region.y},${frameDet.region.width},${frameDet.region.height}`;
           if (nextKey !== prevRegionKey) {

@@ -2,6 +2,7 @@ import {
   WATERMARK_PROFILES,
   buildSparkleCurveTable,
   computeCornerRegion,
+  computeGeminiSparkleSpec,
   sparkleSignedDistanceWithTable,
 } from './profiles';
 import type {
@@ -480,6 +481,469 @@ export function detectOutlineWatermark(
   };
 }
 
+const contourTemplateCache = new Map<string, ReturnType<typeof buildContourRayTemplate>>();
+
+function getCachedContourRayTemplate(rx: number, ry: number, qScale: number, rpRatio: number) {
+  const key = `${rx.toFixed(1)}_${ry.toFixed(1)}_${qScale.toFixed(3)}_${rpRatio.toFixed(3)}`;
+  let hit = contourTemplateCache.get(key);
+  if (!hit) {
+    hit = buildContourRayTemplate(rx, ry, qScale, rpRatio);
+    if (contourTemplateCache.size > 128) contourTemplateCache.clear();
+    contourTemplateCache.set(key, hit);
+  }
+  return hit;
+}
+
+function computeMaskGradAndEnergy(
+  luma: Float32Array,
+  mediaWidth: number,
+  mediaHeight: number,
+  maskAlpha: Float32Array,
+  rx0: number,
+  ry0: number,
+  rw: number,
+  rh: number
+): { gradCorr: number; energyReduction: number } {
+  // First pass: peak squared mask gradient magnitude so we ignore sub-percent shadow tail pixels
+  let maxGrad2 = 0;
+  for (let my = 1; my < rh - 1; my++) {
+    for (let mx = 1; mx < rw - 1; mx++) {
+      const gmx = (maskAlpha[my * rw + (mx + 1)] - maskAlpha[my * rw + (mx - 1)]) * 0.5;
+      const gmy = (maskAlpha[(my + 1) * rw + mx] - maskAlpha[(my - 1) * rw + mx]) * 0.5;
+      const g2 = gmx * gmx + gmy * gmy;
+      if (g2 > maxGrad2) maxGrad2 = g2;
+    }
+  }
+  const minGrad2 = Math.max(1e-4, maxGrad2 * 0.1);
+
+  let dot = 0;
+  let normI = 0;
+  let normM = 0;
+  for (let my = 1; my < rh - 1; my++) {
+    const iy = ry0 + my;
+    if (iy < 1 || iy >= mediaHeight - 1) continue;
+    for (let mx = 1; mx < rw - 1; mx++) {
+      const ix = rx0 + mx;
+      if (ix < 1 || ix >= mediaWidth - 1) continue;
+      const gmx = (maskAlpha[my * rw + (mx + 1)] - maskAlpha[my * rw + (mx - 1)]) * 0.5;
+      const gmy = (maskAlpha[(my + 1) * rw + mx] - maskAlpha[(my - 1) * rw + mx]) * 0.5;
+      if (gmx * gmx + gmy * gmy < minGrad2) continue;
+      const gix = (luma[iy * mediaWidth + (ix + 1)] - luma[iy * mediaWidth + (ix - 1)]) * 0.5;
+      const giy = (luma[(iy + 1) * mediaWidth + ix] - luma[(iy - 1) * mediaWidth + ix]) * 0.5;
+      dot += gix * gmx + giy * gmy;
+      normI += gix * gix + giy * giy;
+      normM += gmx * gmx + gmy * gmy;
+    }
+  }
+  if (normI < 1e-3 || normM < 1e-6) return { gradCorr: 0, energyReduction: 0 };
+  const gradCorr = clampFloat(dot / Math.sqrt(normI * normM), -1, 1);
+  if (gradCorr <= 0) return { gradCorr, energyReduction: 0 };
+  const energyReduction = clampFloat(gradCorr * gradCorr, 0, 1);
+  return { gradCorr, energyReduction };
+}
+
+/**
+ * Independent multiscale detector for small pale four-point Google Gemini visible
+ * sparkles (portrait/landscape/square/crops, lower-right priority, WebP/JPEG tolerant).
+ * Combines 4-arm vs diagonal-pocket concavity contrast, pale neutrality, AA edge symmetry,
+ * and 2D gradient template residual verification.
+ */
+export function detectGeminiSparkle(
+  rgba: Uint8ClampedArray,
+  mediaWidth: number,
+  mediaHeight: number
+): WatermarkDetectionResult | null {
+  if (mediaWidth < 48 || mediaHeight < 48) return null;
+
+  const luma = buildLumaGrid(rgba, mediaWidth, mediaHeight);
+  const spec = computeGeminiSparkleSpec(mediaWidth, mediaHeight);
+  const isCrop = mediaWidth <= 420 && mediaHeight <= 420;
+
+  // Build unique multiscale diameter list anchored around proportional aspect-aware spec
+  const rawSizes = [
+    spec.size,
+    Math.round(spec.size * 0.78),
+    Math.round(spec.size * 1.24),
+    24,
+    32,
+    48,
+    64,
+  ];
+  const candidateSizes = Array.from(
+    new Set(
+      rawSizes.filter((s) => s >= 18 && s <= Math.min(96, Math.min(mediaWidth, mediaHeight) - 10))
+    )
+  ).sort((a, b) => a - b);
+
+  // Build search windows (lower-right first, then alternate corners / interior for crops)
+  const windows: Array<{ x0: number; y0: number; x1: number; y1: number; corner: WatermarkAnchorCorner; prior: number }> = [];
+  if (isCrop) {
+    windows.push({
+      x0: 14,
+      y0: 14,
+      x1: mediaWidth - 14,
+      y1: mediaHeight - 14,
+      corner: 'custom',
+      prior: 0.04,
+    });
+  } else {
+    const winW = Math.min(300, Math.max(150, Math.round(mediaWidth * 0.3)));
+    const winH = Math.min(300, Math.max(150, Math.round(mediaHeight * 0.3)));
+    windows.push(
+      {
+        x0: mediaWidth - winW,
+        y0: mediaHeight - winH,
+        x1: mediaWidth - 10,
+        y1: mediaHeight - 10,
+        corner: 'bottom-right',
+        prior: 0.06,
+      },
+      {
+        x0: 10,
+        y0: mediaHeight - winH,
+        x1: winW,
+        y1: mediaHeight - 10,
+        corner: 'bottom-left',
+        prior: 0.01,
+      },
+      {
+        x0: mediaWidth - winW,
+        y0: 10,
+        x1: mediaWidth - 10,
+        y1: winH,
+        corner: 'top-right',
+        prior: 0.01,
+      }
+    );
+  }
+
+  const evalGeminiCandidate = (
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    qScale: number
+  ): {
+    score: number;
+    concavityGap: number;
+    tipHits: number;
+    aaEdgeContrast: number;
+    estimatedGain: number;
+    cornerBonus: number;
+  } => {
+    if (cx - rx - 6 < 0 || cy - ry - 6 < 0 || cx + rx + 6 >= mediaWidth || cy + ry + 6 >= mediaHeight) {
+      return { score: 0, concavityGap: 0, tipHits: 0, aaEdgeContrast: 0, estimatedGain: 1, cornerBonus: 0 };
+    }
+
+    // 1. Sample 4 diagonal concavities + 4 outer background ring reference points
+    const diagR = 0.42;
+    const outRing: number[] = [];
+    let outChroma = 0;
+    const outPts: Array<[number, number]> = [
+      [cx - rx * diagR, cy - ry * diagR],
+      [cx + rx * diagR, cy - ry * diagR],
+      [cx - rx * diagR, cy + ry * diagR],
+      [cx + rx * diagR, cy + ry * diagR],
+      [cx - rx * 1.15, cy - ry * 0.44],
+      [cx + rx * 1.15, cy - ry * 0.44],
+      [cx - rx * 0.44, cy + ry * 1.15],
+      [cx + rx * 0.44, cy + ry * 1.15],
+    ];
+    for (const [ox, oy] of outPts) {
+      const lx = Math.max(0, Math.min(mediaWidth - 1, Math.round(ox)));
+      const ly = Math.max(0, Math.min(mediaHeight - 1, Math.round(oy)));
+      const p = (ly * mediaWidth + lx) * 4;
+      outRing.push(lumBilinearGrid(luma, mediaWidth, mediaHeight, ox, oy));
+      outChroma += Math.max(rgba[p], rgba[p + 1], rgba[p + 2]) - Math.min(rgba[p], rgba[p + 1], rgba[p + 2]);
+    }
+    const bgLum = outRing.reduce((s, v) => s + v, 0) / outRing.length;
+    const bgMad = outRing.reduce((s, v) => s + Math.abs(v - bgLum), 0) / outRing.length;
+    const bgChromaMean = outChroma / outRing.length;
+
+    // 2. Sample center core inside 4-point star
+    const corePts: Array<[number, number]> = [
+      [cx, cy],
+      [cx - rx * 0.16, cy],
+      [cx + rx * 0.16, cy],
+      [cx, cy - ry * 0.16],
+      [cx, cy + ry * 0.16],
+    ];
+    let coreLum = 0;
+    let coreChroma = 0;
+    for (const [px, py] of corePts) {
+      coreLum += lumBilinearGrid(luma, mediaWidth, mediaHeight, px, py);
+      const ix = Math.round(px);
+      const iy = Math.round(py);
+      const p = (iy * mediaWidth + ix) * 4;
+      coreChroma += Math.max(rgba[p], rgba[p + 1], rgba[p + 2]) - Math.min(rgba[p], rgba[p + 1], rgba[p + 2]);
+    }
+    coreLum /= corePts.length;
+    coreChroma /= corePts.length;
+
+    const diagMean = (outRing[0] + outRing[1] + outRing[2] + outRing[3]) * 0.25;
+    const concavityGap = coreLum - diagMean;
+    if (concavityGap < 4.5) {
+      return { score: 0, concavityGap, tipHits: 0, aaEdgeContrast: 0, estimatedGain: 1, cornerBonus: 0 };
+    }
+
+    // 3. Check cardinal arm extension vs equal-radius diagonal pockets (rejects smooth blobs/sine waves)
+    const armFracs = [0.46, 0.62, 0.76];
+    const armDeltas = [0, 0, 0, 0];
+    const tipVectors: Array<[number, number]> = [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ];
+    let tipHits = 0;
+    let armMidSum = 0;
+    for (let t = 0; t < 4; t++) {
+      const [ux, uy] = tipVectors[t];
+      const l58 = lumBilinearGrid(luma, mediaWidth, mediaHeight, cx + ux * rx * 0.56, cy + uy * ry * 0.56);
+      armMidSum += l58;
+      let bestArm = 0;
+      for (const f of armFracs) {
+        const al = lumBilinearGrid(luma, mediaWidth, mediaHeight, cx + ux * rx * f, cy + uy * ry * f);
+        bestArm = Math.max(bestArm, al - diagMean);
+      }
+      armDeltas[t] = bestArm;
+      if (bestArm > Math.max(3.5, bgMad * 0.65)) tipHits++;
+    }
+    const armMidMean = armMidSum * 0.25;
+    if (armMidMean - diagMean < Math.max(2.2, concavityGap * 0.14)) {
+      return { score: 0, concavityGap, tipHits: 0, aaEdgeContrast: 0, estimatedGain: 1, cornerBonus: 0 };
+    }
+
+    const minArm = Math.min(...armDeltas);
+    const maxArm = Math.max(...armDeltas);
+    const armSymmetry = maxArm > 1 ? 1 - clampFloat((maxArm - minArm) / Math.max(18, concavityGap * 1.4), 0, 1) : 0;
+
+    // 4. Radial AA edge correlation along cached concave curve normals
+    const tpl = getCachedContourRayTemplate(rx, ry, qScale, 0.042);
+    let edgeStepSum = 0;
+    let edgeAgree = 0;
+    for (let i = 0; i < tpl.rays.length; i++) {
+      const ray = tpl.rays[i];
+      const bx = cx + ray.dx;
+      const by = cy + ray.dy;
+      const lIn = lumBilinearGrid(luma, mediaWidth, mediaHeight, bx - 1.25 * ray.ux, by - 1.25 * ray.uy);
+      const lOut = lumBilinearGrid(luma, mediaWidth, mediaHeight, bx + 2.0 * ray.ux, by + 2.0 * ray.uy);
+      const diff = lIn - lOut;
+      if (diff > 2.0) edgeAgree++;
+      edgeStepSum += clampFloat(diff / 20, -0.5, 1.2);
+    }
+    const edgeFrac = edgeAgree / tpl.rays.length;
+    const aaEdgeContrast = edgeStepSum / tpl.rays.length;
+
+    const palePenalty =
+      coreChroma > bgChromaMean + 18 ? clampFloat((coreChroma - bgChromaMean - 18) / 45, 0, 0.35) : 0;
+
+    const snr = concavityGap / Math.max(4.5, bgMad * 1.25);
+    const snrScore = clampFloat((snr - 0.8) / 4.0, 0, 1);
+
+    const bgDiff = Math.max(18, 250 - bgLum);
+    const rawEstAlpha = clampFloat(concavityGap / bgDiff, 0.2, 0.95);
+    const estimatedGain = Number(clampFloat(rawEstAlpha / 0.48, 0.55, 1.45).toFixed(2));
+
+    const score = clampFloat(
+      edgeFrac * 0.34 +
+        snrScore * 0.26 +
+        (tipHits / 4) * 0.22 +
+        armSymmetry * 0.12 +
+        clampFloat(aaEdgeContrast, 0, 1) * 0.06 -
+        palePenalty,
+      0,
+      1
+    );
+
+    return { score, concavityGap, tipHits, aaEdgeContrast, estimatedGain, cornerBonus: 0 };
+  };
+
+  let best: {
+    cx: number;
+    cy: number;
+    rx: number;
+    ry: number;
+    qScale: number;
+    score: number;
+    totalScore: number;
+    tipHits: number;
+    concavityGap: number;
+    estimatedGain: number;
+    corner: WatermarkAnchorCorner;
+  } | null = null;
+
+  for (const win of windows) {
+    if (best && best.corner === 'bottom-right' && best.score >= 0.72 && best.tipHits === 4) {
+      break;
+    }
+    for (const size of candidateSizes) {
+      const r = size * 0.5;
+      const step = size <= 36 ? 2 : 3;
+      const cyStart = Math.max(win.y0, Math.ceil(r + 6));
+      const cyEnd = Math.min(win.y1, mediaHeight - r - 6);
+      const cxStart = Math.max(win.x0, Math.ceil(r + 6));
+      const cxEnd = Math.min(win.x1, mediaWidth - r - 6);
+      const diagOff = Math.round(r * 0.42);
+      const armOff = Math.round(r * 0.52);
+
+      for (let cy = cyStart; cy <= cyEnd; cy += step) {
+        const iy = Math.round(cy);
+        const yD1 = (iy - diagOff) * mediaWidth;
+        const yD2 = (iy + diagOff) * mediaWidth;
+        const yC = iy * mediaWidth;
+        const yA1 = (iy - armOff) * mediaWidth;
+        const yA2 = (iy + armOff) * mediaWidth;
+
+        for (let cx = cxStart; cx <= cxEnd; cx += step) {
+          const ix = Math.round(cx);
+          // 9-lookup ultra-fast star concavity pre-filter (eliminates smooth blobs & noise in nanoseconds)
+          const dMean =
+            (luma[yD1 + ix - diagOff] +
+              luma[yD1 + ix + diagOff] +
+              luma[yD2 + ix - diagOff] +
+              luma[yD2 + ix + diagOff]) *
+            0.25;
+          const coreL = luma[yC + ix];
+          if (coreL - dMean < 4.0) continue;
+          const aMean =
+            (luma[yC + ix - armOff] +
+              luma[yC + ix + armOff] +
+              luma[yA1 + ix] +
+              luma[yA2 + ix]) *
+            0.25;
+          if (aMean - dMean < 1.5) continue;
+
+          const ev = evalGeminiCandidate(cx, cy, r, r, 0.195);
+          const totalScore = ev.score + win.prior - Math.abs(size - spec.size) / 280;
+          if (ev.score >= 0.36 && ev.tipHits >= 3 && (!best || totalScore > best.totalScore)) {
+            best = {
+              cx,
+              cy,
+              rx: r,
+              ry: r,
+              qScale: 0.195,
+              score: ev.score,
+              totalScore,
+              tipHits: ev.tipHits,
+              concavityGap: ev.concavityGap,
+              estimatedGain: ev.estimatedGain,
+              corner: win.corner,
+            };
+          }
+        }
+      }
+    }
+  }
+
+  if (!best) return null;
+
+  // Subpixel coordinate refinement (+-2 -> 0.5 px) across (cx, cy, radius, qScale)
+  for (const step of [2.0, 1.0, 0.5]) {
+    let improved = true;
+    let iter = 0;
+    while (improved && iter < 8) {
+      improved = false;
+      iter++;
+      const probes: Array<[number, number, number, number]> = [
+        [best.cx - step, best.cy, best.rx, best.qScale],
+        [best.cx + step, best.cy, best.rx, best.qScale],
+        [best.cx, best.cy - step, best.rx, best.qScale],
+        [best.cx, best.cy + step, best.rx, best.qScale],
+        [best.cx, best.cy, best.rx - step * 0.5, best.qScale],
+        [best.cx, best.cy, best.rx + step * 0.5, best.qScale],
+        [best.cx, best.cy, best.rx, clampFloat(best.qScale - 0.015, 0.16, 0.25)],
+        [best.cx, best.cy, best.rx, clampFloat(best.qScale + 0.015, 0.16, 0.25)],
+      ];
+      for (const [cx, cy, r, q] of probes) {
+        if (r < 9 || r > 52) continue;
+        const ev = evalGeminiCandidate(cx, cy, r, r, q);
+        if (ev.score > best.score + 0.002 && ev.tipHits >= 3) {
+          best = {
+            ...best,
+            cx,
+            cy,
+            rx: r,
+            ry: r,
+            qScale: q,
+            score: ev.score,
+            tipHits: ev.tipHits,
+            concavityGap: ev.concavityGap,
+            estimatedGain: ev.estimatedGain,
+          };
+          improved = true;
+        }
+      }
+    }
+  }
+
+  if (best.score < 0.42 || best.tipHits < 3) return null;
+
+  const rw = Math.max(12, Math.round(best.rx * 2));
+  const rh = Math.max(12, Math.round(best.ry * 2));
+  const rx0 = Math.max(0, Math.min(mediaWidth - rw, Math.round(best.cx - best.rx)));
+  const ry0 = Math.max(0, Math.min(mediaHeight - rh, Math.round(best.cy - best.ry)));
+  const profile = WATERMARK_PROFILES['gemini-sparkle'];
+  const templateMask = profile.buildMask(rw, rh);
+  const gradEnergy = computeMaskGradAndEnergy(
+    luma,
+    mediaWidth,
+    mediaHeight,
+    templateMask.alpha,
+    rx0,
+    ry0,
+    rw,
+    rh
+  );
+  if (gradEnergy.gradCorr < 0.36 || gradEnergy.energyReduction < 0.13) {
+    return null;
+  }
+
+  const scale = Number((rw / Math.max(1, spec.size)).toFixed(2));
+  const fusedConf =
+    best.score * 0.44 + gradEnergy.gradCorr * 0.42 + gradEnergy.energyReduction * 0.14;
+  const confidence = Number(clampFloat(fusedConf, 0.42, 0.96).toFixed(3));
+  const validated = confidence >= 0.56 && best.tipHits >= 3 && gradEnergy.gradCorr >= 0.42;
+
+  const candidate: DetectionCandidate = {
+    variantId: 'gemini-sparkle',
+    variantName: profile.name,
+    region: { x: rx0, y: ry0, width: rw, height: rh },
+    scale,
+    estimatedAlphaGain: best.estimatedGain,
+    gradientCorrelation: Number(gradEnergy.gradCorr.toFixed(3)),
+    energyReductionRatio: Number(gradEnergy.energyReduction.toFixed(3)),
+    confidence,
+    corner: best.corner,
+  };
+
+  return {
+    status: validated ? 'detected-validated' : 'uncertain-calibration-recommended',
+    selectedVariant: 'gemini-sparkle',
+    selectedVariantName: profile.name,
+    region: { x: rx0, y: ry0, width: rw, height: rh },
+    scale,
+    recommendedAlphaGain: best.estimatedGain,
+    confidence,
+    gradientCorrelation: candidate.gradientCorrelation,
+    energyReductionRatio: candidate.energyReductionRatio,
+    clippedPixelRatio: 0,
+    detectionMode: 'translucent-alpha',
+    fittedShape: {
+      cx: best.cx,
+      cy: best.cy,
+      rx: best.rx,
+      ry: best.ry,
+      qScale: best.qScale,
+      rpRatio: 0.042,
+    },
+    reason: validated
+      ? `Matched Google Gemini Visible Sparkle at (${rx0}, ${ry0}, ${rw}×${rh}) with ${Math.round(confidence * 100)}% 4-point pale star symmetry.`
+      : `Partial Gemini sparkle match (${Math.round(confidence * 100)}%). Verify mask overlay or brush selection before exporting.`,
+    candidates: [candidate],
+  };
+}
+
 /**
  * Dilates a boolean mask by integer radius `rad` pixels cleanly inside (w x h).
  */
@@ -818,12 +1282,13 @@ export function buildWatermarkMaskLayers(
         safetyMask[idx] = 1.0;
       }
 
-      const needsInpaint =
+      const isInpainted =
         manuallyAdded ||
         safetyMask[idx] > 0.35 ||
+        (profile.family === 'gemini' && (mainMask[idx] > 0.2 || aaEdgeMask[idx] > 0.35)) ||
         (detectionMode === 'bipolar-outline' && (mainMask[idx] > 0.25 || aaEdgeMask[idx] > 0.25));
 
-      combinedBinary[idx] = needsInpaint ? 1 : 0;
+      combinedBinary[idx] = isInpainted ? 1 : 0;
       combinedSoft[idx] = clampFloat(
         Math.max(mainMask[idx], aaEdgeMask[idx] * 0.85, safetyMask[idx]),
         0,

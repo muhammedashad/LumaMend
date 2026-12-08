@@ -8,10 +8,12 @@ import {
   Layers,
   Loader2,
   Music,
+  RotateCcw,
   Scissors,
   Trash2,
   Volume2,
 } from 'lucide-react';
+import { getSupportedTargetFormats } from '@/engine/formatMatrix';
 import {
   extractOrConvertAudio,
   inspectAudioSource,
@@ -51,6 +53,28 @@ export function AudioConverterView() {
   const [progressMsg, setProgressMsg] = React.useState('');
   const [result, setResult] = React.useState<ProcessedAudioResult | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [audioSupport, setAudioSupport] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    void getSupportedTargetFormats().then((map) => {
+      const rec: Record<string, boolean> = {};
+      for (const opt of map.audio) {
+        rec[opt.id.replace('audio-', '')] = opt.supported;
+      }
+      setAudioSupport(rec);
+    });
+  }, []);
+
+  const handleReset = () => {
+    if (result?.url) URL.revokeObjectURL(result.url);
+    setFile(null);
+    setInfo(null);
+    setMergeFiles([]);
+    setResult(null);
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressMsg('');
+  };
 
   React.useEffect(() => {
     return () => {
@@ -169,13 +193,21 @@ export function AudioConverterView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
-          Audio Converter, Trimmer, Normalizer &amp; Merger
-        </h1>
-        <p className="text-sm text-[#9999AA]">
-          Convert across MP3, WAV, M4A (AAC), OGG (Opus), and FLAC, trim ranges, normalize loudness, merge tracks, and inspect audio tags locally.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
+            Audio Converter, Trimmer, Normalizer &amp; Merger
+          </h1>
+          <p className="text-sm text-[#9999AA]">
+            Convert across MP3, WAV, M4A (AAC), OGG (Opus), and FLAC, trim ranges, normalize loudness, merge tracks, and inspect audio tags locally.
+          </p>
+        </div>
+        {(file || mergeFiles.length > 0) && !isBusy && (
+          <Button type="button" variant="outline" onClick={handleReset} className="min-h-[44px]">
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </Button>
+        )}
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
@@ -286,11 +318,21 @@ export function AudioConverterView() {
                           onChange={(e) => setTargetFormat(e.target.value as AudioExportFormat)}
                           className="min-h-[44px] w-full rounded-xl border border-[#292938] bg-[#0e0e15] px-3 text-xs text-[#F8F8FC]"
                         >
-                          <option value="mp3">MP3 (LAME WASM)</option>
-                          <option value="wav">WAV (Lossless PCM)</option>
-                          <option value="m4a">M4A (AAC)</option>
-                          <option value="ogg">OGG (Opus)</option>
-                          <option value="flac">FLAC (if browser supported)</option>
+                          <option value="mp3" disabled={audioSupport.mp3 === false}>
+                            MP3 (LAME WASM) {audioSupport.mp3 === false ? '(Unsupported)' : ''}
+                          </option>
+                          <option value="wav" disabled={audioSupport.wav === false}>
+                            WAV (Lossless PCM)
+                          </option>
+                          <option value="m4a" disabled={audioSupport.m4a === false}>
+                            M4A (AAC) {audioSupport.m4a === false ? '(Unsupported)' : ''}
+                          </option>
+                          <option value="ogg" disabled={audioSupport.ogg === false}>
+                            OGG (Opus) {audioSupport.ogg === false ? '(Unsupported)' : ''}
+                          </option>
+                          <option value="flac" disabled={audioSupport.flac !== true}>
+                            FLAC {audioSupport.flac !== true ? '(Browser encoder unavailable)' : '(Lossless)'}
+                          </option>
                         </select>
                       </div>
 
@@ -452,10 +494,14 @@ export function AudioConverterView() {
                   onChange={(e) => setTargetFormat(e.target.value as AudioExportFormat)}
                   className="min-h-[44px] rounded-xl border border-[#292938] bg-[#0e0e15] px-3 text-xs text-[#F8F8FC]"
                 >
-                  <option value="mp3">Merge to MP3</option>
+                  <option value="mp3" disabled={audioSupport.mp3 === false}>Merge to MP3</option>
                   <option value="wav">Merge to WAV (Lossless)</option>
-                  <option value="m4a">Merge to M4A (AAC)</option>
-                  <option value="ogg">Merge to OGG (Opus)</option>
+                  <option value="m4a" disabled={audioSupport.m4a === false}>
+                    Merge to M4A (AAC) {audioSupport.m4a === false ? '(Unsupported)' : ''}
+                  </option>
+                  <option value="ogg" disabled={audioSupport.ogg === false}>
+                    Merge to OGG (Opus) {audioSupport.ogg === false ? '(Unsupported)' : ''}
+                  </option>
                 </select>
                 <Button
                   type="button"

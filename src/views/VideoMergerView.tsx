@@ -7,6 +7,7 @@ import {
   FileVideo,
   Layers,
   Loader2,
+  RotateCcw,
   Trash2,
 } from 'lucide-react';
 import {
@@ -117,15 +118,38 @@ export function VideoMergerView() {
             Join multiple video clips sequentially with unified resolution, monotonic timestamps, and synchronized audio.
           </p>
         </div>
-        <Button
-          type="button"
-          disabled={clips.length < 2 || isBusy}
-          onClick={handleMerge}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
-          Merge {clips.length} Clips
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {clips.length > 0 && !isBusy && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                for (const c of clips) {
+                  if (c.info.previewUrl) URL.revokeObjectURL(c.info.previewUrl);
+                }
+                if (result?.url) URL.revokeObjectURL(result.url);
+                setClips([]);
+                setResult(null);
+                setErrorMsg(null);
+                setProgressPct(0);
+                setProgressLabel('');
+              }}
+              className="min-h-[44px]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={clips.length < 2 || isBusy}
+            onClick={handleMerge}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
+            Merge {clips.length} Clips
+          </Button>
+        </div>
       </div>
 
       <Dropzone

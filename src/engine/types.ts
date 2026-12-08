@@ -5,6 +5,8 @@ export type WatermarkVariantId =
   | 'flow-omni-video-sparkle'
   | 'flow-omni-flash-compact'
   | 'flow-veo-wordmark'
+  | 'gemini-sparkle'
+  | 'gemini-video-sparkle'
   | 'custom-calibrated';
 
 export type ConcreteWatermarkVariantId = Exclude<WatermarkVariantId, 'auto'>;
@@ -197,7 +199,7 @@ export interface WatermarkPatternProfile {
   id: ConcreteWatermarkVariantId;
   name: string;
   shortName: string;
-  family: 'omni' | 'omni-flash' | 'veo' | 'custom';
+  family: 'omni' | 'omni-flash' | 'veo' | 'gemini' | 'custom';
   description: string;
   defaultWidth: number;
   defaultHeight: number;
@@ -213,6 +215,20 @@ export interface WatermarkPatternProfile {
   recommendedForSize?: (mediaWidth: number, mediaHeight: number) => number;
 }
 
+export interface WatermarkRegistryMetadata {
+  profileId: ConcreteWatermarkVariantId;
+  profileName: string;
+  supportedMedia: 'image' | 'video' | 'image & video';
+  patternDefinition: string;
+  detectionMethod: string;
+  expectedSizeRange: string;
+  maskRefinementMethod: string;
+  confidenceThreshold: number;
+  reconstructionStrategy: string;
+  regressionTestRefs: string[];
+  verifiedStatus: 'verified-real-asset' | 'verified-synthetic' | 'prospective-awaiting-fixture';
+}
+
 export interface ColorMetadataReport {
   iccProfilePresent: boolean;
   iccProfileName?: string;
@@ -221,4 +237,6 @@ export interface ColorMetadataReport {
   dpiX?: number;
   dpiY?: number;
   colorSpaceDescription: string;
+  c2paPresent?: boolean;
+  c2paNote?: string;
 }

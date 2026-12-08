@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CheckCircle2, Download, Film, Loader2 } from 'lucide-react';
+import { CheckCircle2, Download, Film, Loader2, RotateCcw } from 'lucide-react';
 import {
   inspectVideoStudioSource,
   runVideoToGif,
@@ -26,6 +26,26 @@ export function VideoToGifView() {
   const [progressLabel, setProgressLabel] = React.useState('');
   const [result, setResult] = React.useState<VideoStudioExportResult | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [sourceUrl, setSourceUrl] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    };
+  }, [sourceUrl]);
+
+  const handleReset = () => {
+    if (result?.url) URL.revokeObjectURL(result.url);
+    if (info?.previewUrl) URL.revokeObjectURL(info.previewUrl);
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    setSourceUrl(null);
+    setFile(null);
+    setInfo(null);
+    setResult(null);
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressLabel('');
+  };
 
   React.useEffect(() => {
     return () => {
@@ -40,7 +60,9 @@ export function VideoToGifView() {
     setErrorMsg(null);
     if (result?.url) URL.revokeObjectURL(result.url);
     if (info?.previewUrl) URL.revokeObjectURL(info.previewUrl);
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     setResult(null);
+    setSourceUrl(URL.createObjectURL(f));
     setFile(f);
     try {
       const meta = await inspectVideoStudioSource(f);
@@ -90,15 +112,23 @@ export function VideoToGifView() {
             Create crisp palette-quantized animated GIFs locally with custom trim window, FPS, width, and color budget.
           </p>
         </div>
-        <Button
-          type="button"
-          disabled={!info || isBusy}
-          onClick={handleGenerateGif}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
-          Create Animated GIF
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {file && !isBusy && (
+            <Button type="button" variant="outline" onClick={handleReset} className="min-h-[44px]">
+              <RotateCcw className="h-4 w-4" />
+              Reset
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={!info || isBusy}
+            onClick={handleGenerateGif}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
+            Create Animated GIF
+          </Button>
+        </div>
       </div>
 
       <Dropzone
@@ -128,7 +158,7 @@ export function VideoToGifView() {
                   {result ? (
                     <img src={result.url} alt={result.outputFilename} className="max-h-[400px] w-auto object-contain" />
                   ) : (
-                    <video src={URL.createObjectURL(file!)} controls className="max-h-[400px] w-full bg-black" />
+                    <video src={sourceUrl ?? undefined} controls className="max-h-[400px] w-full bg-black" />
                   )}
                 </div>
 

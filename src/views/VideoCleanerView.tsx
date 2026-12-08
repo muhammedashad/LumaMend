@@ -252,7 +252,10 @@ export function VideoCleanerView({
         setInspectTimeSec(meta.previewTimestamp);
         setDetection(det);
         setExportPlan(plan);
-        setTrackDynamicCorner(det.selectedVariant === 'flow-veo-wordmark');
+        setTrackDynamicCorner(
+          det.selectedVariant === 'flow-veo-wordmark' ||
+            det.selectedVariant === 'gemini-video-sparkle'
+        );
         setCalibration({
           variantId: preferences.defaultVariant,
           anchor: detectedCorner,
@@ -268,6 +271,7 @@ export function VideoCleanerView({
           textureMatching: preferences.defaultTextureMatching,
           maskExpansion: preferences.defaultMaskExpansion,
           backgroundType: preferences.defaultBackgroundType,
+          showMaskOverlay: det.status !== 'detected-validated',
         });
         setWorkflowState('FILE UPLOADED');
       } catch (err) {
@@ -1665,57 +1669,73 @@ export function VideoCleanerView({
                   </div>
                 )}
 
-                {workflowState !== 'PROCESSING' && workflowState !== 'FINALIZING' ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="w-full"
-                    disabled={!browserCompat.supported}
-                    onClick={handleStartProcessing}
-                  >
-                    <Wand2 className="h-4 w-4" />
-                    {result ? 'Re-Process Video' : 'Start Frame-by-Frame Cleanup'}
-                  </Button>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={workflowState === 'FINALIZING'}
-                      onClick={() => {
-                        if (!controllerRef.current) return;
-                        if (isPaused) {
-                          controllerRef.current.resume();
-                          setIsPaused(false);
-                        } else {
-                          controllerRef.current.pause();
-                          setIsPaused(true);
-                        }
-                      }}
-                    >
-                      {isPaused ? (
-                        <>
-                          <Play className="h-4 w-4 text-emerald-400" />
-                          Resume
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="h-4 w-4 text-amber-400" />
-                          Pause
-                        </>
+                {(() => {
+                  const canProcessVideo =
+                    detection.status === 'detected-validated' ||
+                    Boolean(calibration.forceApply) ||
+                    calibration.anchor === 'custom';
+                  if (workflowState === 'PROCESSING' || workflowState === 'FINALIZING') {
+                    return (
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={workflowState === 'FINALIZING'}
+                          onClick={() => {
+                            if (!controllerRef.current) return;
+                            if (isPaused) {
+                              controllerRef.current.resume();
+                              setIsPaused(false);
+                            } else {
+                              controllerRef.current.pause();
+                              setIsPaused(true);
+                            }
+                          }}
+                        >
+                          {isPaused ? (
+                            <>
+                              <Play className="h-4 w-4 text-emerald-400" />
+                              Resume
+                            </>
+                          ) : (
+                            <>
+                              <Pause className="h-4 w-4 text-amber-400" />
+                              Pause
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          disabled={workflowState === 'FINALIZING'}
+                          onClick={() => controllerRef.current?.cancel()}
+                        >
+                          <Square className="h-3.5 w-3.5" />
+                          Cancel
+                        </Button>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-2">
+                      {!canProcessVideo && (
+                        <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                          Low confidence or no visible mark validated. Enable <strong>Force Calibrated Apply</strong> or set <strong>Custom Position</strong> in Calibration before exporting.
+                        </p>
                       )}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      disabled={workflowState === 'FINALIZING'}
-                      onClick={() => controllerRef.current?.cancel()}
-                    >
-                      <Square className="h-3.5 w-3.5" />
-                      Cancel
-                    </Button>
-                  </div>
-                )}
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="w-full"
+                        disabled={!browserCompat.supported || !canProcessVideo}
+                        onClick={handleStartProcessing}
+                      >
+                        <Wand2 className="h-4 w-4" />
+                        {result ? 'Re-Process Video' : 'Start Frame-by-Frame Cleanup'}
+                      </Button>
+                    </div>
+                  );
+                })()}
 
                 {workflowState === 'READY TO DOWNLOAD' && result && (
                   <Button

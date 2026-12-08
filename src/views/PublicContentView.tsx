@@ -116,7 +116,7 @@ export function PublicContentView({ routeId, onNavigate }: PublicContentViewProp
               LumaMend Features — Built for Original Media Preservation
             </h1>
             <p className="max-w-3xl text-base text-[#9999AA]">
-              Clean supported visible Google Flow Omni, Omni Flash, and Veo overlays from your own images and videos inside your browser, with zero server uploads and strict resolution checks.
+              Clean supported visible Google Flow Omni, Omni Flash, Veo, and Gemini sparkle overlays from your own images and videos inside your browser, with zero server uploads, low-confidence guardrails, and strict resolution checks.
             </p>
           </header>
 

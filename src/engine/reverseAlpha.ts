@@ -4,11 +4,13 @@ import {
   buildSparkleCurveTable,
   buildSubpixelSparkleMask,
   computeCornerRegion,
+  computeGeminiSparkleSpec,
   computeProportionalVideoSpec,
   sparkleSignedDistanceWithTable,
 } from './profiles';
 import {
   buildWatermarkMaskLayers,
+  detectGeminiSparkle,
   detectOutlineWatermark,
 } from './maskDetector';
 import {
@@ -286,9 +288,27 @@ export function detectWatermark(
   preferredVariant: ConcreteWatermarkVariantId | 'auto' = 'auto'
 ): WatermarkDetectionResult {
   const candidates: DetectionCandidate[] = [];
+  if (preferredVariant === 'gemini-sparkle' || preferredVariant === 'gemini-video-sparkle') {
+    const geminiDirect = detectGeminiSparkle(rgba, mediaWidth, mediaHeight);
+    if (geminiDirect) {
+      const surface = classifySurroundingBackground(rgba, mediaWidth, mediaHeight, geminiDirect.region);
+      return {
+        ...geminiDirect,
+        selectedVariant: preferredVariant,
+        selectedVariantName: WATERMARK_PROFILES[preferredVariant].name,
+        inferredSurface: surface,
+      };
+    }
+  }
+
   const profilesToScan =
     preferredVariant === 'auto'
-      ? PROFILE_LIST.filter((p) => p.id !== 'custom-calibrated')
+      ? PROFILE_LIST.filter(
+          (p) =>
+            p.id !== 'custom-calibrated' &&
+            p.id !== 'gemini-video-sparkle' &&
+            p.id !== 'gemini-sparkle'
+        )
       : [WATERMARK_PROFILES[preferredVariant]];
 
   const scalesToTry = [0.64, 0.74, 0.85, 1.0, 1.15];
@@ -312,6 +332,13 @@ export function detectWatermark(
   const getBaseDimensions = (profile: WatermarkPatternProfile, scale: number) => {
     if (profile.id === 'flow-omni-video-sparkle') {
       const spec = computeProportionalVideoSpec(mediaWidth, mediaHeight);
+      return {
+        w: Math.max(8, Math.round(spec.size * scale)),
+        h: Math.max(8, Math.round(spec.size * scale)),
+      };
+    }
+    if (profile.id === 'gemini-sparkle' || profile.id === 'gemini-video-sparkle') {
+      const spec = computeGeminiSparkleSpec(mediaWidth, mediaHeight);
       return {
         w: Math.max(8, Math.round(spec.size * scale)),
         h: Math.max(8, Math.round(spec.size * scale)),
@@ -558,6 +585,27 @@ export function detectWatermark(
     }
   }
 
+  if (
+    preferredVariant === 'auto' &&
+    (status !== 'detected-validated' ||
+      (top.variantId !== 'flow-veo-wordmark' &&
+        (top.energyReductionRatio < 0.48 || top.confidence < 0.72)))
+  ) {
+    const geminiHit = detectGeminiSparkle(rgba, mediaWidth, mediaHeight);
+    if (
+      geminiHit &&
+      ((status !== 'detected-validated' && geminiHit.confidence >= 0.46) ||
+        (geminiHit.status === 'detected-validated' &&
+          geminiHit.confidence > top.confidence + 0.05))
+    ) {
+      const surface = classifySurroundingBackground(rgba, mediaWidth, mediaHeight, geminiHit.region);
+      return {
+        ...geminiHit,
+        inferredSurface: surface,
+      };
+    }
+  }
+
   const inferredSurface = classifySurroundingBackground(rgba, mediaWidth, mediaHeight, top.region);
 
   return {
@@ -701,7 +749,8 @@ export function resolveMaskAndRegion(
   }
 
   if (
-    calibration.variantId === 'auto' &&
+    (calibration.variantId === 'auto' ||
+      (detection && detection.selectedVariant === variantId)) &&
     detection &&
     detection.selectedVariant === variantId &&
     calibration.anchor === detection.candidates[0]?.corner
@@ -713,6 +762,10 @@ export function resolveMaskAndRegion(
       detection.detectionMode !== 'bipolar-outline'
     ) {
       const spec = computeProportionalVideoSpec(mediaWidth, mediaHeight);
+      baseW = spec.size;
+      baseH = spec.size;
+    } else if (profile.id === 'gemini-sparkle' || profile.id === 'gemini-video-sparkle') {
+      const spec = computeGeminiSparkleSpec(mediaWidth, mediaHeight);
       baseW = spec.size;
       baseH = spec.size;
     }
@@ -1741,11 +1794,12 @@ export function reconstructFullImage(
     }
   }
 
-  // Use subpixel continuous sparkle calibration + chroma halo cleanup for geometric Omni sparkle masks
+  // Use subpixel continuous sparkle calibration + chroma halo cleanup for geometric Omni & Gemini sparkle masks
   const useAdvancedSparklePipeline =
-    profile.family === 'omni' &&
+    (profile.family === 'omni' || profile.family === 'gemini') &&
     profile.id !== 'flow-omni-video-sparkle' &&
-    calibration.anchor !== 'custom' &&
+    profile.id !== 'gemini-video-sparkle' &&
+    !calibration.customRegion &&
     calibration.variantId !== 'custom-calibrated';
 
   if (useAdvancedSparklePipeline) {
@@ -1770,16 +1824,31 @@ export function reconstructFullImage(
 
     const userShifted =
       Math.abs(calibration.offsetX) > 1 || Math.abs(calibration.offsetY) > 1;
-    const initFit: ContinuousSparkleFit = {
-      cx: coarseRegion.x - wx + coarseRegion.width * 0.5,
-      cy: coarseRegion.y - wy + coarseRegion.height * 0.5,
-      rx: coarseRegion.width * 0.5,
-      ry: coarseRegion.height * 0.5,
-      qScale: profile.qScale ?? 0.225,
-      rpRatio: profile.rpRatio ?? 0.046,
-      aaWidth: profile.aaWidth ?? 1.15,
-      peakAlpha: profile.baseAlpha * calibration.alphaGain,
-    };
+    const useFittedSeed =
+      !userShifted &&
+      detection?.fittedShape &&
+      detection.selectedVariant === profile.id;
+    const initFit: ContinuousSparkleFit = useFittedSeed
+      ? {
+          cx: detection!.fittedShape!.cx - wx,
+          cy: detection!.fittedShape!.cy - wy,
+          rx: detection!.fittedShape!.rx,
+          ry: detection!.fittedShape!.ry,
+          qScale: detection!.fittedShape!.qScale,
+          rpRatio: detection!.fittedShape!.rpRatio,
+          aaWidth: profile.aaWidth ?? 1.35,
+          peakAlpha: profile.baseAlpha * calibration.alphaGain,
+        }
+      : {
+          cx: coarseRegion.x - wx + coarseRegion.width * 0.5,
+          cy: coarseRegion.y - wy + coarseRegion.height * 0.5,
+          rx: coarseRegion.width * 0.5,
+          ry: coarseRegion.height * 0.5,
+          qScale: profile.qScale ?? 0.225,
+          rpRatio: profile.rpRatio ?? 0.046,
+          aaWidth: profile.aaWidth ?? 1.15,
+          peakAlpha: profile.baseAlpha * calibration.alphaGain,
+        };
 
     const fitted = fitContinuousSparkleParameters(
       localSrc,
@@ -1788,7 +1857,7 @@ export function reconstructFullImage(
       initFit,
       calibration.blendingSpace,
       !userShifted,
-      calibration.variantId === 'auto'
+      calibration.variantId === 'auto' || profile.family === 'gemini'
     );
 
     const refinedMask = buildSubpixelSparkleMask({

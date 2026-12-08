@@ -10,7 +10,9 @@ import {
   Loader2,
   RotateCcw,
   Sparkles,
+  Square,
 } from 'lucide-react';
+import { cancelLamaInpaint } from '@/engine/lamaInpainter';
 import { AI_MODEL_PROFILES } from '@/engine/modelLicenses';
 import {
   decodeStudioImageFile,
@@ -162,6 +164,19 @@ export function ObjectCleanupView() {
     }
   };
 
+  const handleReset = () => {
+    if (image?.originalUrl) URL.revokeObjectURL(image.originalUrl);
+    if (maskOverlayUrl) URL.revokeObjectURL(maskOverlayUrl);
+    if (afterUrl) URL.revokeObjectURL(afterUrl);
+    setImage(null);
+    setMaskBytes(null);
+    setMaskOverlayUrl(null);
+    setAfterUrl(null);
+    setResultBlob(null);
+    setResultMeta(null);
+    setErrorMsg(null);
+  };
+
   const lamaProfile = AI_MODEL_PROFILES.find((p) => p.id === 'lama-inpaint');
 
   return (
@@ -176,15 +191,40 @@ export function ObjectCleanupView() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          disabled={!image || isBusy}
-          onClick={handleRunCleanup}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          Reconstruct Masked Area
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isBusy ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => cancelLamaInpaint()}
+              className="min-h-[44px]"
+            >
+              <Square className="h-4 w-4" />
+              Cancel
+            </Button>
+          ) : (
+            image && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="min-h-[44px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset
+              </Button>
+            )
+          )}
+          <Button
+            type="button"
+            disabled={!image || isBusy}
+            onClick={handleRunCleanup}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            Reconstruct Masked Area
+          </Button>
+        </div>
       </div>
 
       <Dropzone

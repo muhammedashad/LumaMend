@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { CheckCircle2, Download, FileAudio, Info, Loader2, Minimize2 } from 'lucide-react';
+import { CheckCircle2, Download, FileAudio, Info, Loader2, Minimize2, RotateCcw } from 'lucide-react';
+import { getSupportedTargetFormats } from '@/engine/formatMatrix';
 import {
   compressAudioWithTarget,
   inspectAudioSource,
@@ -29,6 +30,27 @@ export function AudioCompressorView() {
     (ProcessedAudioResult & { targetAchieved: boolean; appliedBitrateKbps: number }) | null
   >(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [audioSupport, setAudioSupport] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    void getSupportedTargetFormats().then((map) => {
+      const rec: Record<string, boolean> = {};
+      for (const opt of map.audio) {
+        rec[opt.id.replace('audio-', '')] = opt.supported;
+      }
+      setAudioSupport(rec);
+    });
+  }, []);
+
+  const handleReset = () => {
+    if (result?.url) URL.revokeObjectURL(result.url);
+    setFile(null);
+    setInfo(null);
+    setResult(null);
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressMsg('');
+  };
 
   React.useEffect(() => {
     return () => {
@@ -98,15 +120,23 @@ export function AudioCompressorView() {
             Reduce MP3, WAV, M4A, OGG, and FLAC sizes locally with bitrate presets, mono downmixing, and KB target size search.
           </p>
         </div>
-        <Button
-          type="button"
-          disabled={!info || isBusy}
-          onClick={handleCompress}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Minimize2 className="h-4 w-4" />}
-          Compress Audio
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {file && !isBusy && (
+            <Button type="button" variant="outline" onClick={handleReset} className="min-h-[44px]">
+              <RotateCcw className="h-4 w-4" />
+              Reset
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={!info || isBusy}
+            onClick={handleCompress}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Minimize2 className="h-4 w-4" />}
+            Compress Audio
+          </Button>
+        </div>
       </div>
 
       <Dropzone
@@ -240,9 +270,15 @@ export function AudioCompressorView() {
                       onChange={(e) => setTargetFormat(e.target.value as AudioExportFormat)}
                       className="min-h-[44px] w-full rounded-xl border border-[#292938] bg-[#0e0e15] px-3 text-xs text-[#F8F8FC]"
                     >
-                      <option value="mp3">MP3</option>
-                      <option value="ogg">OGG (Opus — Ultra compact)</option>
-                      <option value="m4a">M4A (AAC)</option>
+                      <option value="mp3" disabled={audioSupport.mp3 === false}>
+                        MP3 {audioSupport.mp3 === false ? '(Unsupported)' : ''}
+                      </option>
+                      <option value="ogg" disabled={audioSupport.ogg === false}>
+                        OGG (Opus — Ultra compact) {audioSupport.ogg === false ? '(Unsupported)' : ''}
+                      </option>
+                      <option value="m4a" disabled={audioSupport.m4a === false}>
+                        M4A (AAC) {audioSupport.m4a === false ? '(Unsupported)' : ''}
+                      </option>
                     </select>
                   </div>
                   <div className="space-y-1">

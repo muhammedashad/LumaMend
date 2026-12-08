@@ -70,26 +70,58 @@ export interface ExtractedColorMetadata {
 }
 
 /**
- * Inspects PNG or JPEG binary payloads for embedded ICC color profiles, sRGB intent,
- * and physical pixel density (pHYs). Runs 100% locally in-memory.
+ * Non-destructively detects C2PA / JUMBF Content Credentials manifests in uploaded
+ * image/video containers so the studio can disclose provenance validation status
+ * accurately when image pixels are edited (never strips or falsifies manifests).
+ */
+export function detectC2paContentCredentials(
+  bytes: Uint8Array
+): { present: boolean; note?: string } {
+  const scanLen = Math.min(bytes.length, 512 * 1024);
+  if (scanLen < 16) return { present: false };
+  let ascii = '';
+  for (let i = 0; i < scanLen; i++) {
+    const b = bytes[i];
+    ascii += b >= 32 && b <= 126 ? String.fromCharCode(b) : ' ';
+  }
+  const hasCabx = ascii.includes('caBX');
+  const hasC2pa = /\bc2pa(\.assertions|\.|\/manifest|)|\bjumb\b|c2pa\.claim/i.test(ascii);
+  if (hasCabx || hasC2pa) {
+    return {
+      present: true,
+      note: 'C2PA Content Credentials manifest detected in source file. Exporting edited pixels invalidates signed C2PA assertions on derivative outputs (source remains untouched; invisible SynthID untouched).',
+    };
+  }
+  return { present: false };
+}
+
+/**
+ * Inspects PNG, JPEG, or WebP binary payloads for embedded ICC color profiles,
+ * sRGB intent, physical pixel density (pHYs), and C2PA provenance manifests.
  */
 export function extractColorMetadata(bytes: Uint8Array, mimeType: string): ExtractedColorMetadata {
+  const c2pa = detectC2paContentCredentials(bytes);
+  let res: ExtractedColorMetadata;
   if (isPngSignature(bytes) || mimeType === 'image/png') {
-    return extractFromPng(bytes);
+    res = extractFromPng(bytes);
+  } else if ((bytes.length > 2 && bytes[0] === 0xff && bytes[1] === 0xd8) || mimeType === 'image/jpeg') {
+    res = extractFromJpeg(bytes);
+  } else if (mimeType === 'image/webp') {
+    res = extractFromWebP(bytes);
+  } else {
+    res = {
+      report: {
+        iccProfilePresent: false,
+        colorSpaceDescription: 'Standard sRGB (browser decoded)',
+      },
+      pngChunks: {},
+    };
   }
-  if ((bytes.length > 2 && bytes[0] === 0xff && bytes[1] === 0xd8) || mimeType === 'image/jpeg') {
-    return extractFromJpeg(bytes);
+  if (c2pa.present) {
+    res.report.c2paPresent = true;
+    res.report.c2paNote = c2pa.note;
   }
-  if (mimeType === 'image/webp') {
-    return extractFromWebP(bytes);
-  }
-  return {
-    report: {
-      iccProfilePresent: false,
-      colorSpaceDescription: 'Standard sRGB (browser decoded)',
-    },
-    pngChunks: {},
-  };
+  return res;
 }
 
 function extractFromPng(bytes: Uint8Array): ExtractedColorMetadata {

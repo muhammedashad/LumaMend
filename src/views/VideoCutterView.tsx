@@ -7,6 +7,7 @@ import {
   Gauge,
   Images,
   Loader2,
+  RotateCcw,
   RotateCw,
   Scissors,
   VolumeX,
@@ -56,6 +57,28 @@ export function VideoCutterView() {
   const [progressLabel, setProgressLabel] = React.useState('');
   const [result, setResult] = React.useState<VideoStudioExportResult | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [sourceUrl, setSourceUrl] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    };
+  }, [sourceUrl]);
+
+  const handleReset = () => {
+    if (inspection?.previewUrl) URL.revokeObjectURL(inspection.previewUrl);
+    if (result?.url) URL.revokeObjectURL(result.url);
+    if (frameExportResult?.url) URL.revokeObjectURL(frameExportResult.url);
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    setSourceUrl(null);
+    setFile(null);
+    setInspection(null);
+    setResult(null);
+    setFrameExportResult(null);
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressLabel('');
+  };
 
   React.useEffect(() => {
     return () => {
@@ -71,7 +94,9 @@ export function VideoCutterView() {
     setErrorMsg(null);
     if (result?.url) URL.revokeObjectURL(result.url);
     if (inspection?.previewUrl) URL.revokeObjectURL(inspection.previewUrl);
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     setResult(null);
+    setSourceUrl(URL.createObjectURL(f));
     setFile(f);
     try {
       const info = await inspectVideoStudioSource(f);
@@ -170,6 +195,12 @@ export function VideoCutterView() {
             Trim timelines, rotate or flip orientation, change playback speed with audio sync, extract thumbnails, or export image sequences.
           </p>
         </div>
+        {file && !isBusy && (
+          <Button type="button" variant="outline" onClick={handleReset} className="min-h-[44px]">
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </Button>
+        )}
       </div>
 
       <Dropzone
@@ -198,7 +229,7 @@ export function VideoCutterView() {
               <CardContent className="space-y-3">
                 <div className="overflow-hidden rounded-xl border border-[#292938] bg-black">
                   <video
-                    src={result ? result.url : URL.createObjectURL(file!)}
+                    src={result ? result.url : sourceUrl ?? undefined}
                     controls
                     className="max-h-[420px] w-full"
                   />

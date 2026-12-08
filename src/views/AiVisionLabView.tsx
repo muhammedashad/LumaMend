@@ -7,13 +7,16 @@ import {
   Layers,
   Loader2,
   Mountain,
+  RotateCcw,
   ShieldCheck,
+  Square,
   Zap,
 } from 'lucide-react';
 import { AI_MODEL_PROFILES } from '@/engine/modelLicenses';
 import { decodeStudioImageFile, type DecodedStudioImage } from '@/engine/imageStudioEngine';
 import { encodeEnhancedImage, rgbaToObjectUrl } from '@/engine/imageCodec';
 import {
+  cancelActiveAiJobs,
   runAiDepthEstimation,
   runAiImageSegmentation,
   type AiSegmentSummary,
@@ -162,15 +165,54 @@ export function AiVisionLabView() {
     }
   };
 
+  const handleReset = () => {
+    if (image?.originalUrl) URL.revokeObjectURL(image.originalUrl);
+    if (depthRes?.previewUrl) URL.revokeObjectURL(depthRes.previewUrl);
+    if (segRes?.previewUrl) URL.revokeObjectURL(segRes.previewUrl);
+    setImage(null);
+    setDepthRes(null);
+    setSegRes(null);
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressMsg('');
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
-          AI Vision Lab (Depth, Segmentation &amp; Model Profiles)
-        </h1>
-        <p className="text-sm text-[#9999AA]">
-          On-demand WebGPU/WASM vision inference using verified Apache-2.0 open-source Transformers.js models.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
+            AI Vision Lab (Depth, Segmentation &amp; Model Profiles)
+          </h1>
+          <p className="text-sm text-[#9999AA]">
+            On-demand WebGPU/WASM vision inference using verified Apache-2.0 open-source Transformers.js models.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {isBusy ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => cancelActiveAiJobs()}
+              className="min-h-[44px]"
+            >
+              <Square className="h-4 w-4" />
+              Cancel Inference
+            </Button>
+          ) : (
+            image && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="min-h-[44px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset
+              </Button>
+            )
+          )}
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>

@@ -366,7 +366,29 @@ export function HomeDashboard({
               Technical details on LumaMend Studio local codecs, privacy guarantees, and reconstruction architecture.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <a
+              href="/gemini-watermark-cleanup"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('gemini-watermark-cleanup');
+              }}
+              className="text-[#D8C7FF] hover:underline"
+            >
+              /gemini-watermark-cleanup
+            </a>
+            <span className="text-[#292938]">·</span>
+            <a
+              href="/google-flow-cleanup"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('google-flow-cleanup');
+              }}
+              className="text-[#D8C7FF] hover:underline"
+            >
+              /google-flow-cleanup
+            </a>
+            <span className="text-[#292938]">·</span>
             <a
               href="/format-converter"
               onClick={(e) => {

@@ -99,6 +99,17 @@ function getTfWorker(): Worker {
   return w;
 }
 
+export function cancelActiveAiJobs(): void {
+  if (tfWorker) {
+    tfWorker.terminate();
+    tfWorker = null;
+  }
+  for (const [, job] of pendingTfJobs) {
+    job.reject(new Error('Task cancelled by user.'));
+  }
+  pendingTfJobs.clear();
+}
+
 function dispatchTfJob(
   reqBuilder: (jobId: number) => { payload: AiTransformersTaskRequest; transfer: Transferable[] },
   onProgress?: (ev: AiProgressEvent) => void
@@ -407,8 +418,12 @@ export async function runAiObjectCleanup(
 export async function runLocalOcr(
   imageInput: File | Blob | string,
   language = 'eng',
-  onProgress?: (pct: number, status: string) => void
+  onProgress?: (pct: number, status: string) => void,
+  signal?: AbortSignal
 ): Promise<LocalOcrResult> {
+  if (signal?.aborted) {
+    throw new Error('Task cancelled by user.');
+  }
   const startedAt = performance.now();
   const { createWorker } = await import('tesseract.js');
   const worker = await createWorker(language, 1, {
@@ -419,8 +434,18 @@ export async function runLocalOcr(
     },
   });
 
+  let aborted = false;
+  const onAbort = () => {
+    aborted = true;
+    void worker.terminate().catch(() => undefined);
+  };
+  signal?.addEventListener('abort', onAbort, { once: true });
+
   try {
     const result = await worker.recognize(imageInput);
+    if (aborted || signal?.aborted) {
+      throw new Error('Task cancelled by user.');
+    }
     const rawData = result.data as unknown as {
       text: string;
       confidence: number;
@@ -441,7 +466,13 @@ export async function runLocalOcr(
       processingTimeMs: Math.round(performance.now() - startedAt),
       lines,
     };
+  } catch (err) {
+    if (aborted || signal?.aborted) {
+      throw new Error('Task cancelled by user.', { cause: err });
+    }
+    throw err;
   } finally {
+    signal?.removeEventListener('abort', onAbort);
     await worker.terminate().catch(() => undefined);
   }
 }

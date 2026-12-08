@@ -12,7 +12,7 @@ import {
 } from '@/engine/profiles';
 
 export async function createSyntheticWatermarkedImageFile(
-  variant: 'flow-omni-sparkle-48' | 'flow-veo-wordmark' = 'flow-omni-sparkle-48'
+  variant: 'flow-omni-sparkle-48' | 'flow-veo-wordmark' | 'gemini-sparkle' = 'flow-omni-sparkle-48'
 ): Promise<File> {
   const width = 960;
   const height = 540;
@@ -33,8 +33,8 @@ export async function createSyntheticWatermarkedImageFile(
   }
 
   const profile = WATERMARK_PROFILES[variant];
-  const mask = profile.buildMask(profile.defaultWidth, profile.defaultHeight);
   const region = computeCornerRegion(width, height, profile, 'bottom-right', 1.0);
+  const mask = profile.buildMask(region.width, region.height);
   const composited = applyForwardWatermarkComposite(rgba, width, height, mask, region, 1.0);
 
   const canvas = document.createElement('canvas');
@@ -54,7 +54,9 @@ export async function createSyntheticWatermarkedImageFile(
   const name =
     variant === 'flow-veo-wordmark'
       ? 'sample_flow_veo_frame.png'
-      : 'sample_flow_omni_frame.png';
+      : variant === 'gemini-sparkle'
+        ? 'sample_gemini_sparkle_frame.png'
+        : 'sample_flow_omni_frame.png';
   return new File([blob], name, { type: 'image/png' });
 }
 

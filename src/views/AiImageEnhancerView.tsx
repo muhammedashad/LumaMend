@@ -4,6 +4,7 @@ import {
   Download,
   Info,
   Loader2,
+  RotateCcw,
   Sparkles,
   Wand2,
 } from 'lucide-react';
@@ -142,15 +143,36 @@ export function AiImageEnhancerView() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          disabled={!decoded || isBusy}
-          onClick={handleEnhance}
-          className="min-h-[44px]"
-        >
-          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-          Enhance Image
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {decoded && !isBusy && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (decoded?.originalUrl) URL.revokeObjectURL(decoded.originalUrl);
+                if (result?.previewUrl) URL.revokeObjectURL(result.previewUrl);
+                setDecoded(null);
+                setResult(null);
+                setErrorMsg(null);
+                setProgressPct(0);
+                setProgressMsg('');
+              }}
+              className="min-h-[44px]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={!decoded || isBusy}
+            onClick={handleEnhance}
+            className="min-h-[44px]"
+          >
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+            Enhance Image
+          </Button>
+        </div>
       </div>
 
       <Dropzone

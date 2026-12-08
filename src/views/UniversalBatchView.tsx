@@ -13,7 +13,11 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import { inspectMediaIdentity, type DetectedFileIdentity } from '@/engine/formatMatrix';
+import {
+  getSupportedTargetFormats,
+  inspectMediaIdentity,
+  type DetectedFileIdentity,
+} from '@/engine/formatMatrix';
 import {
   decodeStudioImageFile,
   processStudioImage,
@@ -72,6 +76,18 @@ export function UniversalBatchView() {
         if (j.outputUrl) URL.revokeObjectURL(j.outputUrl);
       }
     };
+  }, []);
+
+  const [audioSupport, setAudioSupport] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    void getSupportedTargetFormats().then((map) => {
+      const rec: Record<string, boolean> = {};
+      for (const opt of map.audio) {
+        rec[opt.id.replace('audio-', '')] = opt.supported;
+      }
+      setAudioSupport(rec);
+    });
   }, []);
 
   const handleFilesSelected = async (files: File[]) => {
@@ -322,10 +338,14 @@ export function UniversalBatchView() {
               onChange={(e) => setAudioTarget(e.target.value as AudioExportFormat)}
               className="min-h-[44px] w-full rounded-xl border border-[#292938] bg-[#0e0e15] px-3 text-[#F8F8FC]"
             >
-              <option value="mp3">MP3</option>
+              <option value="mp3" disabled={audioSupport.mp3 === false}>MP3</option>
               <option value="wav">WAV</option>
-              <option value="m4a">M4A (AAC)</option>
-              <option value="ogg">OGG (Opus)</option>
+              <option value="m4a" disabled={audioSupport.m4a === false}>
+                M4A (AAC) {audioSupport.m4a === false ? '(Unsupported)' : ''}
+              </option>
+              <option value="ogg" disabled={audioSupport.ogg === false}>
+                OGG (Opus) {audioSupport.ogg === false ? '(Unsupported)' : ''}
+              </option>
             </select>
           </div>
           <div className="space-y-1">

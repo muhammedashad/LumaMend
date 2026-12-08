@@ -12,6 +12,7 @@ import {
   Info,
   Loader2,
   Play,
+  RotateCcw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -84,13 +85,22 @@ export function FormatConverterView() {
     (id: DetectedFileIdentity, map: typeof targets): string => {
       if (!map) return 'image/webp';
       if (id.category === 'image') {
-        return id.detectedFormat === 'webp' ? 'image/png' : 'image/webp';
+        const preferred = id.detectedFormat === 'webp' ? 'image/png' : 'image/webp';
+        return map.image.find((o) => o.id === preferred && o.supported)?.id ??
+          map.image.find((o) => o.supported)?.id ??
+          'image/png';
       }
       if (id.category === 'video') {
-        return id.detectedFormat === 'webm' ? 'mp4-h264' : 'mp4-h264';
+        const preferred = id.detectedFormat === 'webm' ? 'mp4-h264' : 'webm-vp9';
+        return map.video.find((o) => o.id === preferred && o.supported)?.id ??
+          map.video.find((o) => o.supported)?.id ??
+          '';
       }
       if (id.category === 'audio') {
-        return id.detectedFormat === 'mp3' ? 'audio-wav' : 'audio-mp3';
+        const preferred = id.detectedFormat === 'mp3' ? 'audio-wav' : 'audio-mp3';
+        return map.audio.find((o) => o.id === preferred && o.supported)?.id ??
+          map.audio.find((o) => o.supported)?.id ??
+          'audio-wav';
       }
       return '';
     },
@@ -296,6 +306,22 @@ export function FormatConverterView() {
             >
               {isZipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4 text-[#8B5CF6]" />}
               Download ZIP ({completed.length})
+            </Button>
+          )}
+          {items.length > 0 && !isRunning && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                for (const it of items) {
+                  if (it.outputUrl) URL.revokeObjectURL(it.outputUrl);
+                }
+                setItems([]);
+              }}
+              className="min-h-[44px]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset
             </Button>
           )}
         </div>

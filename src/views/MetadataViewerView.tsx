@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Download, Eye, ShieldCheck } from 'lucide-react';
+import { Download, Eye, RotateCcw, ShieldCheck } from 'lucide-react';
 import { inspectMediaIdentity, type DetectedFileIdentity } from '@/engine/formatMatrix';
 import { decodeStudioImageFile, processStudioImage, type DecodedStudioImage } from '@/engine/imageStudioEngine';
 import { inspectVideoStudioSource, type VideoStudioInspection } from '@/engine/videoStudioEngine';
@@ -74,13 +74,34 @@ export function MetadataViewerView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
-          EXIF &amp; Media Metadata Viewer
-        </h1>
-        <p className="text-sm text-[#9999AA]">
-          Inspect image EXIF/GPS/camera tags, video codec/HDR profiles, and audio streams, or strip metadata for privacy.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
+            EXIF &amp; Media Metadata Viewer
+          </h1>
+          <p className="text-sm text-[#9999AA]">
+            Inspect image EXIF/GPS/camera tags, video codec/HDR profiles, and audio streams, or strip metadata for privacy.
+          </p>
+        </div>
+        {identity && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              if (decodedImg?.originalUrl) URL.revokeObjectURL(decodedImg.originalUrl);
+              if (videoInfo?.previewUrl) URL.revokeObjectURL(videoInfo.previewUrl);
+              setIdentity(null);
+              setDecodedImg(null);
+              setVideoInfo(null);
+              setAudioInfo(null);
+              setErrorMsg(null);
+            }}
+            className="min-h-[44px]"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </Button>
+        )}
       </div>
 
       <Dropzone

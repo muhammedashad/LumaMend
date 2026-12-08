@@ -27,7 +27,9 @@ export type StudioRouteId =
   | 'audio-converter'
   | 'audio-compressor'
   | 'speech-to-text'
-  | 'pdf-tools';
+  | 'pdf-tools'
+  | 'gemini-watermark-cleanup'
+  | 'google-flow-cleanup';
 
 export type PublicDocRouteId =
   | 'features'
@@ -127,6 +129,30 @@ export const ROUTE_LIST: RouteSeoMeta[] = [
       'Remove supported visible watermarks from PNG, JPG, and WebP images locally in your browser with reverse-alpha math, LaMa reconstruction, and lossless PNG export.',
     keywords:
       'Google Flow image cleanup, AI image cleanup tool, image reconstruction tool, lossless PNG export, LumaMend Studio',
+    changefreq: 'weekly',
+    priority: '0.9',
+  },
+  {
+    id: 'gemini-watermark-cleanup',
+    path: '/gemini-watermark-cleanup',
+    navLabel: 'Gemini Watermark Cleanup',
+    title: 'Gemini Visible Sparkle Cleanup – LumaMend Studio | Texture-Safe Reconstruction',
+    description:
+      'Remove visible corner sparkle overlays on authorized Google Gemini AI images in your browser with multiscale edge detection, safe confidence gating, and lossless PNG export.',
+    keywords:
+      'Gemini watermark cleanup, Gemini sparkle remover, Google Gemini corner icon cleanup, browser reverse alpha reconstruction, LumaMend Studio',
+    changefreq: 'weekly',
+    priority: '0.9',
+  },
+  {
+    id: 'google-flow-cleanup',
+    path: '/google-flow-cleanup',
+    navLabel: 'Google Flow Cleanup',
+    title: 'Google Flow Omni & Veo Cleanup – LumaMend Studio | Lossless Local Studio',
+    description:
+      'Dedicated browser-based cleanup for Google Flow Omni, Omni Flash, and Veo watermarks with reverse-alpha reconstruction, pixel-exact preservation, and C2PA provenance notice.',
+    keywords:
+      'Google Flow cleanup, Flow Omni watermark remover, Veo video watermark cleanup, reverse alpha browser studio, LumaMend Studio',
     changefreq: 'weekly',
     priority: '0.9',
   },
@@ -505,6 +531,7 @@ export function pathToRouteId(pathname: string): AppRouteId {
   const norm = normalizePathname(pathname);
   if (norm === '/audio-extractor') return 'video-to-mp3';
   if (norm === '/image-to-pdf' || norm === '/pdf-to-images') return 'pdf-tools';
+  if (norm === '/extract-frames') return 'video-cutter';
   const found = ROUTE_LIST.find((r) => r.path === norm);
   return found ? found.id : 'home';
 }

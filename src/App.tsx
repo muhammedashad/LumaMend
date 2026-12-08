@@ -166,6 +166,8 @@ const STUDIO_MOUNTABLE_IDS = new Set<AppRouteId>([
   'audio-compressor',
   'speech-to-text',
   'pdf-tools',
+  'gemini-watermark-cleanup',
+  'google-flow-cleanup',
 ]);
 
 interface SidebarNavEntry {
@@ -192,6 +194,8 @@ const SIDEBAR_CATEGORIES: SidebarCategory[] = [
       { id: 'image-upscaler', label: 'Image Upscaler', icon: Sparkles },
       { id: 'background-remover', label: 'Background Remover', icon: Wand2 },
       { id: 'image', label: 'Image Cleaner', icon: FileImage, badge: 'Core' },
+      { id: 'gemini-watermark-cleanup', label: 'Gemini Sparkle Cleaner', icon: Sparkles, badge: 'V3' },
+      { id: 'google-flow-cleanup', label: 'Google Flow Cleanup', icon: Wand2 },
     ],
   },
   {
@@ -606,13 +610,13 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
         {/* Main Workspace + Footer */}
         <div className="flex min-h-screen flex-1 flex-col min-w-0 pb-16 lg:pb-0">
           <main className="mx-auto w-full max-w-[1380px] flex-1 min-w-0 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
-            <div className={activePage === 'home' ? 'block' : 'hidden'}>
+            {activePage === 'home' && (
               <HomeDashboard
                 recentJobs={recentJobs}
                 onNavigate={navigateTo}
                 onRouteFiles={handleRouteFiles}
               />
-            </div>
+            )}
 
             {isPublicDocRoute(activePage) && (
               <PublicContentView routeId={activePage} onNavigate={navigateTo} />
@@ -651,6 +655,40 @@ export function App({ initialRoute, isSsr = false }: AppProps = {}) {
                       pendingFiles={pendingImages}
                       onConsumePendingFiles={() => setPendingImages([])}
                       onJobCompleted={handleJobCompleted}
+                    />
+                  </div>
+                )}
+
+                {mountedStudios['gemini-watermark-cleanup'] && (
+                  <div className={activePage === 'gemini-watermark-cleanup' ? 'block' : 'hidden'}>
+                    <LazyImageCleanerView
+                      preferences={preferences}
+                      pendingFiles={pendingImages}
+                      onConsumePendingFiles={() => setPendingImages([])}
+                      onJobCompleted={handleJobCompleted}
+                      defaultVariantOverride="gemini-sparkle"
+                      customHeading={{
+                        title: 'Google Gemini Visible Sparkle Cleanup',
+                        subtitle:
+                          'Multiscale 4-point corner sparkle detector with low-confidence mask preview guard, texture reconstruction, and non-destructive SynthID/C2PA preservation.',
+                      }}
+                    />
+                  </div>
+                )}
+
+                {mountedStudios['google-flow-cleanup'] && (
+                  <div className={activePage === 'google-flow-cleanup' ? 'block' : 'hidden'}>
+                    <LazyImageCleanerView
+                      preferences={preferences}
+                      pendingFiles={pendingImages}
+                      onConsumePendingFiles={() => setPendingImages([])}
+                      onJobCompleted={handleJobCompleted}
+                      defaultVariantOverride="auto"
+                      customHeading={{
+                        title: 'Google Flow Omni & Veo Cleanup',
+                        subtitle:
+                          'Dedicated browser reverse-alpha reconstruction for Flow Omni, Omni Flash, and Veo images with zero server upload and lossless PNG export.',
+                      }}
                     />
                   </div>
                 )}

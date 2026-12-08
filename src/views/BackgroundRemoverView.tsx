@@ -8,6 +8,8 @@ import {
   Eraser,
   Info,
   Loader2,
+  RotateCcw,
+  Square,
   Zap,
 } from 'lucide-react';
 import { AI_MODEL_PROFILES } from '@/engine/modelLicenses';
@@ -17,6 +19,7 @@ import {
 } from '@/engine/imageStudioEngine';
 import { encodeEnhancedImage, rgbaToObjectUrl } from '@/engine/imageCodec';
 import {
+  cancelActiveAiJobs,
   runAiBackgroundRemoval,
   type TfExecutionProvider,
 } from '@/engine/aiLabEngine';
@@ -167,6 +170,17 @@ export function BackgroundRemoverView() {
     triggerValidatedDownload(zipBlob, `lumamend_bg_removed_${entries.length}.zip`);
   };
 
+  const handleReset = () => {
+    for (const it of items) URL.revokeObjectURL(it.originalUrl);
+    for (const r of Object.values(results)) URL.revokeObjectURL(r.previewUrl);
+    setItems([]);
+    setResults({});
+    setActiveIdx(0);
+    setErrorMsg(null);
+    setProgressPct(0);
+    setProgressMsg('');
+  };
+
   const active = items[activeIdx];
   const activeKey = active ? `${active.filename}-${activeIdx}` : '';
   const activeRes = activeKey ? results[activeKey] : undefined;
@@ -187,6 +201,29 @@ export function BackgroundRemoverView() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {isBusy ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => cancelActiveAiJobs()}
+              className="min-h-[44px]"
+            >
+              <Square className="h-4 w-4" />
+              Cancel
+            </Button>
+          ) : (
+            items.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="min-h-[44px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset
+              </Button>
+            )
+          )}
           <Button
             type="button"
             disabled={items.length === 0 || isBusy}

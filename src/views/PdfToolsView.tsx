@@ -8,6 +8,7 @@ import {
   FileImage,
   FileText,
   Loader2,
+  RotateCcw,
   Trash2,
 } from 'lucide-react';
 import {
@@ -140,13 +141,35 @@ export function PdfToolsView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
-          PDF &amp; Document Tools
-        </h1>
-        <p className="text-sm text-[#9999AA]">
-          Combine images into multi-page PDFs (pdf-lib MIT) or render PDF pages to PNG/JPEG/WebP archives locally (PDF.js Apache-2.0).
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#F8F8FC]">
+            PDF &amp; Document Tools
+          </h1>
+          <p className="text-sm text-[#9999AA]">
+            Combine images into multi-page PDFs (pdf-lib MIT) or render PDF pages to PNG/JPEG/WebP archives locally (PDF.js Apache-2.0).
+          </p>
+        </div>
+        {(imgFiles.length > 0 || pdfFile !== null) && !isBusy && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              for (const p of renderedPages) URL.revokeObjectURL(p.url);
+              setImgFiles([]);
+              setPdfResult(null);
+              setPdfFile(null);
+              setPdfInfo(null);
+              setRenderedPages([]);
+              setPagesZip(null);
+              setErrorMsg(null);
+            }}
+            className="min-h-[44px]"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </Button>
+        )}
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
